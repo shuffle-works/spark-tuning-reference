@@ -66,9 +66,9 @@ changes nothing. Look at the other inputs to the decision. A join strategy hint 
 tells Spark to use the hinted strategy, so a `MERGE` or `SHUFFLE_HASH` hint keeps the join off
 the broadcast path.[^2] Missing or inaccurate statistics also hinder Spark's choice of plan.[^2]
 
-The join type decides which side can be the broadcast side. A broadcast hash join needs an
-equi-join and supports every join type except full outer.[^4] For the broadcast nested loop join,
-High Performance Spark names the efficient pairings: the left side broadcast for a right outer
+The join type also bears on the broadcast side. A broadcast hash join needs an equi-join and
+supports every join type except full outer.[^4] For the broadcast nested loop join, High
+Performance Spark names the pairings that are efficient: the left side broadcast for a right outer
 join, the right side for a left outer, left semi, left anti or existence join, and either side for
 an inner join.[^4]
 
