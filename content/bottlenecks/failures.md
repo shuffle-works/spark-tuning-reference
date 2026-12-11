@@ -34,9 +34,11 @@ be there to inspect.
 
 Some reasons point at something worse than a one-off hiccup. An
 `ExecutorLostFailure` can be the knock-on effect of a container or pod killed for exceeding its
-memory grant: enabling off-heap memory without also raising `spark.executor.memoryOverhead` (or
-setting `spark.executor.pyspark.memory` explicitly) lets real usage exceed what YARN or Kubernetes
-allocated, and the executor is killed with a generic container-memory error rather than a
+memory grant. Spark requests executor memory plus `spark.executor.memoryOverhead`, with
+`spark.memory.offHeap.size` and `spark.executor.pyspark.memory` added as their own terms[^4].
+Non-JVM use without a term of its own, such as PySpark workers when `spark.executor.pyspark.memory`
+is unset, has to fit inside the overhead[^4]. When real usage exceeds what YARN or Kubernetes
+allocated, the executor is killed with a generic container-memory error rather than a
 Spark-level exception[^2]. Losing an executor mid-shuffle can also cascade into failures elsewhere:
 if dynamic allocation removes an executor before a shuffle it wrote data for has completed, that
 shuffle output is gone, and downstream tasks reading it fail and force an unnecessary recompute[^3].

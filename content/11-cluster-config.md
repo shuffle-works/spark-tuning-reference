@@ -69,11 +69,12 @@ case (one executor per node, using all 16 cores) shows the failure mode directly
 excessive garbage [collection]"[^1].
 
 On the memory side, an executor or pod that dies with no Spark-level error is a strong
-signal that off-heap memory was never added into the container budget. Enabling
-`spark.memory.offHeap.enabled=true` with `spark.memory.offHeap.size=1g` on top of an 8G
-executor with default overhead (819MB) means real usage is 8192+819+1024 = 10,035MB,
-while the container was only granted 8192+819 = 9,011MB. The executor gets killed by
-YARN, or OOMKilled by the Kubernetes kubelet, with no warning from Spark itself[^5].
+signal that non-JVM memory outgrew the overhead. Off-heap memory is not the cause by
+itself: with `spark.memory.offHeap.size=1g` on top of an 8G executor with default
+overhead (819MB), Spark requests 8192+819+1024 = 10,035MB[^5]. PySpark workers with
+`spark.executor.pyspark.memory` unset have no term of their own and share the overhead
+with other non-JVM processes[^3]. When that use passes the overhead, the executor gets
+killed by YARN, or OOMKilled by the Kubernetes kubelet, with no warning from Spark itself[^5].
 
 With dynamic allocation on, unexplained shuffle recomputation is a detectable symptom
 of executors being reclaimed mid-shuffle: "In the event of stragglers... dynamic
@@ -93,10 +94,11 @@ parallelism on its own[^2]. Going the other way, cramming too many cores into on
 executor degrades HDFS throughput and drives up garbage collection[^1].
 
 Container-memory misconfiguration matters because the failure is silent from Spark's
-point of view: off-heap memory that isn't accounted for in `spark.executor.memoryOverhead`
-causes the executor to actually use more memory than the container/pod was granted, so
-it gets killed externally (by YARN or the kubelet) with no Spark-level diagnostic to
-point at the real cause[^5].
+point of view: when non-JVM memory, such as PySpark workers with `spark.executor.pyspark.memory`
+unset, outgrows `spark.executor.memoryOverhead`, the executor uses more memory than the
+container/pod was granted, so it gets killed externally (by YARN or the kubelet) with no
+Spark-level diagnostic to point at the real cause[^3][^5]. `spark.memory.offHeap.size` is not
+part of that overhead: Spark adds it to the request as its own term[^5].
 
 Dynamic allocation's interaction with shuffle state matters because, before dynamic
 allocation existed, an executor exiting alongside its application meant all its state
