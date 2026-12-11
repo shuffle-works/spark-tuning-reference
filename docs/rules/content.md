@@ -97,5 +97,12 @@ generation" section). Data model and pipeline shape: `docs/architecture.md`.
    The page's tag (`<span class="tag">`) is the tag `sparkforensics` renders for that finding,
    and the intro's tag legend lists every tag the pages use.
 
+10. **Stamp the detector version you reviewed a page against.** A manifest entry that a
+    `sparkforensics` detector links to carries `detectors: {<detector id>: <version>}`, where the
+    id is the detector's `type` and the version is its current `version` in the detector
+    catalog. After you review a page against a detector, set that detector's value to the
+    detector's current version and run `uv run scripts/build_anchors.py`. Leave a detector out
+    until a page has been reviewed against it. `docs/anchor-map.md` defines the field.
+
 See also `docs/rules/editorial.md` for prose-style rules and `docs/rules/research.md`
 for retrieval/citation mechanics during answering.

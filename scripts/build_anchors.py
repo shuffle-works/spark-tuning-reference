@@ -25,12 +25,15 @@ def project_anchors(manifest: dict) -> list[dict]:
     anchors = []
     for group in manifest["groups"]:
         for entry in group["entries"]:
-            anchors.append({
+            record = {
                 "anchor": entry["anchor"],
                 "section": group["title"],
                 "title": entry["title"],
                 "keywords": entry.get("keywords", []),
-            })
+            }
+            if "detectors" in entry:
+                record["detectors"] = entry["detectors"]
+            anchors.append(record)
     return anchors
 
 

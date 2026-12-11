@@ -29,7 +29,10 @@
       "storage-memory",
       "spill",
       "memory-overhead"
-    ]
+    ],
+    "detectors": {
+      "cacheUtilization": 2
+    }
   },
   {
     "anchor": "partitioning",
@@ -128,7 +131,10 @@
       "container-memory",
       "dynamic-allocation",
       "locality-wait"
-    ]
+    ],
+    "detectors": {
+      "autoscalingChurn": 2
+    }
   },
   {
     "anchor": "anti-patterns",
@@ -182,7 +188,11 @@
       "skew",
       "aqe-skew-join",
       "salting"
-    ]
+    ],
+    "detectors": {
+      "skew": 1,
+      "stageShape": 2
+    }
   },
   {
     "anchor": "bottleneck-shuffle",
@@ -191,7 +201,11 @@
     "keywords": [
       "shuffle-bytes",
       "fetch-wait"
-    ]
+    ],
+    "detectors": {
+      "partitionSizing": 1,
+      "shuffle": 1
+    }
   },
   {
     "anchor": "bottleneck-spill",
@@ -200,7 +214,10 @@
     "keywords": [
       "spill",
       "taskmemorymanager"
-    ]
+    ],
+    "detectors": {
+      "spill": 1
+    }
   },
   {
     "anchor": "bottleneck-gc",
@@ -210,7 +227,10 @@
       "gc-pressure",
       "memory-fraction",
       "off-heap"
-    ]
+    ],
+    "detectors": {
+      "gc": 1
+    }
   },
   {
     "anchor": "bottleneck-cold-start",
@@ -219,7 +239,10 @@
     "keywords": [
       "cold-start",
       "dynamic-allocation"
-    ]
+    ],
+    "detectors": {
+      "coldStart": 1
+    }
   },
   {
     "anchor": "bottleneck-utilization",
@@ -229,7 +252,13 @@
       "executor-utilization",
       "under-partitioning",
       "over-provisioning"
-    ]
+    ],
+    "detectors": {
+      "cachingOpportunity": 1,
+      "coreLocality": 2,
+      "rightSizing": 1,
+      "utilization": 1
+    }
   },
   {
     "anchor": "bottleneck-slow-host",
@@ -238,7 +267,11 @@
     "keywords": [
       "slow-host",
       "speculative-execution"
-    ]
+    ],
+    "detectors": {
+      "slowHost": 3,
+      "stageSlowness": 2
+    }
   },
   {
     "anchor": "bottleneck-failures",
@@ -248,7 +281,11 @@
       "taskendreason",
       "executorlostfailure",
       "exceptionfailure"
-    ]
+    ],
+    "detectors": {
+      "failures": 2,
+      "stageFailed": 1
+    }
   },
   {
     "anchor": "bottleneck-straggler",
@@ -257,7 +294,11 @@
     "keywords": [
       "straggler",
       "speculative-execution"
-    ]
+    ],
+    "detectors": {
+      "speculationWaste": 1,
+      "straggler": 1
+    }
   },
   {
     "anchor": "bottleneck-retry-waste",
@@ -266,7 +307,10 @@
     "keywords": [
       "retry-waste",
       "fetch-failure"
-    ]
+    ],
+    "detectors": {
+      "retryWaste": 2
+    }
   },
   {
     "anchor": "bottleneck-tiny-tasks",
@@ -275,7 +319,10 @@
     "keywords": [
       "tiny-tasks",
       "scheduling-overhead"
-    ]
+    ],
+    "detectors": {
+      "tinyTask": 1
+    }
   },
   {
     "anchor": "bottleneck-job-failure-rate",
@@ -284,7 +331,10 @@
     "keywords": [
       "job-failure-rate",
       "retry-budget"
-    ]
+    ],
+    "detectors": {
+      "jobFailureRate": 1
+    }
   },
   {
     "anchor": "bottleneck-memory-utilization",
@@ -295,7 +345,10 @@
       "heap-near-capacity",
       "heap-over-provisioned",
       "idle-timeout"
-    ]
+    ],
+    "detectors": {
+      "memoryUtilization": 1
+    }
   },
   {
     "anchor": "bottleneck-duplicate-plan-subtree",
@@ -304,7 +357,10 @@
     "keywords": [
       "duplicate-plan-subtree",
       "exchange-reuse"
-    ]
+    ],
+    "detectors": {
+      "duplicatePlanSubtree": 2
+    }
   },
   {
     "anchor": "bottleneck-small-files",
@@ -313,7 +369,10 @@
     "keywords": [
       "small-files",
       "advisorypartitionsizeinbytes"
-    ]
+    ],
+    "detectors": {
+      "smallFiles": 2
+    }
   },
   {
     "anchor": "bottleneck-broadcast-sizing",
@@ -322,7 +381,10 @@
     "keywords": [
       "broadcast-threshold",
       "driver-collection"
-    ]
+    ],
+    "detectors": {
+      "broadcastSizing": 3
+    }
   },
   {
     "anchor": "metrics",
@@ -340,6 +402,9 @@
     "keywords": [
       "spark-config",
       "gc-flags"
-    ]
+    ],
+    "detectors": {
+      "configAudit": 1
+    }
   }
 ]
