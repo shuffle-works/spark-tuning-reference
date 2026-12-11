@@ -19,7 +19,7 @@ creates/submits that `TaskSet`, before any task has actually been placed on an e
 The signal is the gap between the application start time (`app.startTime`) and
 `firstStageSubmittedAt`. That field is synthetic: the timestamp of the first
 `SparkListenerStageSubmitted` event in the event log. A gap longer than the detector allows raises a
-warning.
+finding. Severity tracks the estimated recoverable time as a share of the app's total runtime.
 
 <!-- detector:coldStart -->
 
@@ -70,7 +70,7 @@ spark.dynamicAllocation.shuffleTracking.enabled=true
 
 Some startup latency is unavoidable: a cluster still has to provision before it can run
 anything. The signal measures the gap before the first stage is submitted, and that gap
-can legitimately vary by cluster manager, so a warning here doesn't always mean something
+can legitimately vary by cluster manager, so a finding here doesn't always mean something
 is wrong.
 
 

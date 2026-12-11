@@ -26,8 +26,8 @@ Spark UI and event log.[^4]
 
 A stage is flagged when it spilled in-memory data (`memoryBytesSpilled` above zero) and its
 runtime is a meaningful share of the app's total runtime. The runtime floor keeps spills on
-negligible stages from surfacing. A flagged stage is a warning. The classification is the
-actionable signal.
+negligible stages from surfacing. Severity tracks the estimated recoverable time as a share of
+the app's total runtime. The classification is the actionable signal.
 
 <!-- detector:spill -->
 

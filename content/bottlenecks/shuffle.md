@@ -27,7 +27,8 @@ read from local disk, and `totalBytesRead` is their sum[^6].
 ## How it's detected
 
 The signal is the volume of shuffle data a stage reads. A stage that reads more than the
-detector's size floor is flagged as shuffle-heavy. Severity then tracks the estimated recoverable
+detector's size floor, and whose runtime is a meaningful share of the app's total runtime, is
+flagged as shuffle-heavy. Severity then tracks the estimated recoverable
 time as a share of the app's total runtime.
 
 <!-- detector:shuffle -->

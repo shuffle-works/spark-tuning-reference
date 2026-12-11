@@ -10,7 +10,7 @@ Executor utilization measures how much of the cluster's allocated core-time a jo
 
 The signal is the ratio of busy executor core-time to the core-time available over the run: peak concurrent cores multiplied by the app's duration.
 
-A low ratio raises the finding. A finding here always reports at the info level.
+A low ratio raises the finding. The severity follows the generated table at the marker.
 
 <!-- detector:utilization -->
 
@@ -56,8 +56,9 @@ holds.
 The share of tasks that ran RACK_LOCAL or ANY, out of every task with a recorded locality
 level, is the non-local task share. NO_PREF tasks stay in the denominator only, since
 shuffle-read stages legitimately report that level without it indicating a placement
-problem. This applies only once a run has logged enough tasks for the share to mean something. A higher
-non-local share raises the level from warning to critical.
+problem. This applies only once a run has logged enough tasks for the share to mean something. The
+severity also depends on the modeled cost of fetching the non-local data, as the generated table
+at the marker shows.
 
 <!-- detector:coreLocality -->
 

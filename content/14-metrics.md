@@ -22,7 +22,7 @@ The sort-based shuffle writer fills in the mechanics: incoming records are seria
 
 ## Memory bytes spilled {#metric-memory-bytes-spilled}
 
-Bytes a task spilled from in-memory structures, recorded in `taskMetrics.memoryBytesSpilled`. A stage with a value above zero is a spill warning once its runtime is a meaningful share of the app, with the skew-vs-volume classification (based on what fraction of a stage's tasks show zero spill) as the actionable signal.
+Bytes a task spilled from in-memory structures, recorded in `taskMetrics.memoryBytesSpilled`. A stage with a value above zero raises a spill finding once its runtime is a meaningful share of the app, with the skew-vs-volume classification (based on what fraction of a stage's tasks show zero spill) as the actionable signal.
 
 ## Disk bytes spilled {#metric-disk-bytes-spilled}
 
@@ -78,7 +78,7 @@ A stage's total elapsed time, recorded from `SparkListenerStageCompleted`: `comp
 
 ## firstStageSubmittedAt {#metric-first-stage-submitted-at}
 
-A synthetic field: the timestamp of the first `SparkListenerStageSubmitted` event in the event log. The gap between this timestamp and the application's start time drives cold-start classification: a longer gap raises a warning.
+A synthetic field: the timestamp of the first `SparkListenerStageSubmitted` event in the event log. The gap between this timestamp and the application's start time drives cold-start classification: a longer gap raises a finding.
 
 ## Sources
 
