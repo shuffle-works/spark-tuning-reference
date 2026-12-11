@@ -929,3 +929,155 @@ sources:
     spark_version: "n/a"
     version_bucket: "n/a"
     min_bytes: 5000
+  - id: spark-source-spark-strategies
+    type: source
+    url: https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/core/src/main/scala/org/apache/spark/sql/execution/SparkStrategies.scala
+    local: references/web/spark-source-spark-strategies.scala
+    fetched: 2026-12-11
+    spark_version: "3.5"
+    version_bucket: "3.5"
+    min_bytes: 5000
+  - id: spark-source-patterns
+    type: source
+    url: https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/catalyst/src/main/scala/org/apache/spark/sql/catalyst/planning/patterns.scala
+    local: references/web/spark-source-patterns.scala
+    fetched: 2026-12-11
+    spark_version: "3.5"
+    version_bucket: "3.5"
+    min_bytes: 5000
+  - id: spark-source-type-coercion
+    type: source
+    url: https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/catalyst/src/main/scala/org/apache/spark/sql/catalyst/analysis/TypeCoercion.scala
+    local: references/web/spark-source-type-coercion.scala
+    fetched: 2026-12-11
+    spark_version: "3.5"
+    version_bucket: "3.5"
+    min_bytes: 5000
+  - id: spark-source-partitioning
+    type: source
+    url: https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/catalyst/src/main/scala/org/apache/spark/sql/catalyst/plans/physical/partitioning.scala
+    local: references/web/spark-source-partitioning.scala
+    fetched: 2026-12-11
+    spark_version: "3.5"
+    version_bucket: "3.5"
+    min_bytes: 5000
+  - id: spark-source-ensure-requirements
+    type: source
+    url: https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/core/src/main/scala/org/apache/spark/sql/execution/exchange/EnsureRequirements.scala
+    local: references/web/spark-source-ensure-requirements.scala
+    fetched: 2026-12-11
+    spark_version: "3.5"
+    version_bucket: "3.5"
+    min_bytes: 5000
+  - id: spark-source-file-source-strategy
+    type: source
+    url: https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/core/src/main/scala/org/apache/spark/sql/execution/datasources/FileSourceStrategy.scala
+    local: references/web/spark-source-file-source-strategy.scala
+    fetched: 2026-12-11
+    spark_version: "3.5"
+    version_bucket: "3.5"
+    min_bytes: 5000
+  - id: spark-source-data-source-strategy
+    type: source
+    url: https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/core/src/main/scala/org/apache/spark/sql/execution/datasources/DataSourceStrategy.scala
+    local: references/web/spark-source-data-source-strategy.scala
+    fetched: 2026-12-11
+    spark_version: "3.5"
+    version_bucket: "3.5"
+    min_bytes: 5000
+  - id: spark-source-data-source-scan-exec
+    type: source
+    url: https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/core/src/main/scala/org/apache/spark/sql/execution/DataSourceScanExec.scala
+    local: references/web/spark-source-data-source-scan-exec.scala
+    fetched: 2026-12-11
+    spark_version: "3.5"
+    version_bucket: "3.5"
+    min_bytes: 5000
+  - id: spark-source-batch-eval-python
+    type: source
+    url: https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/core/src/main/scala/org/apache/spark/sql/execution/python/BatchEvalPythonExec.scala
+    local: references/web/spark-source-batch-eval-python.scala
+    fetched: 2026-12-11
+    spark_version: "3.5"
+    version_bucket: "3.5"
+    min_bytes: 2000
+  - id: spark-source-arrow-eval-python
+    type: source
+    url: https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/core/src/main/scala/org/apache/spark/sql/execution/python/ArrowEvalPythonExec.scala
+    local: references/web/spark-source-arrow-eval-python.scala
+    fetched: 2026-12-11
+    spark_version: "3.5"
+    version_bucket: "3.5"
+    min_bytes: 2000
+  - id: spark-source-python-sql-metrics
+    type: source
+    url: https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/core/src/main/scala/org/apache/spark/sql/execution/python/PythonSQLMetrics.scala
+    local: references/web/spark-source-python-sql-metrics.scala
+    fetched: 2026-12-11
+    spark_version: "3.5"
+    version_bucket: "3.5"
+    min_bytes: 800
+  - id: spark-sql-ansi-compliance
+    type: web
+    url: https://spark.apache.org/docs/3.5.0/sql-ref-ansi-compliance.html
+    local: references/web/spark-sql-ansi-compliance.md
+    fetched: 2026-12-11
+    spark_version: "3.5"
+    version_bucket: "3.5"
+    min_bytes: 5000
+  - id: spark-unwrap-cast-pr
+    type: web
+    url: https://github.com/apache/spark/pull/44133
+    local: references/web/spark-unwrap-cast-pr.md
+    fetched: 2026-12-11
+    spark_version: "n/a"
+    version_bucket: "n/a"
+    min_bytes: 3000
+  - id: delta-update
+    type: web
+    url: https://docs.delta.io/latest/delta-update.html
+    local: references/web/delta-update.md
+    fetched: 2026-12-11
+    spark_version: "n/a"
+    version_bucket: "n/a"
+    min_bytes: 5000
+  - id: databricks-dml-internals
+    type: web
+    url: https://www.databricks.com/blog/2020/09/29/diving-into-delta-lake-dml-internals-update-delete-merge.html
+    local: references/web/databricks-dml-internals.md
+    fetched: 2026-12-11
+    spark_version: "n/a"
+    version_bucket: "n/a"
+    min_bytes: 3000
+  - id: databricks-rewriting-data
+    type: web
+    url: https://docs.databricks.com/aws/en/optimizations/spark-ui-guide/spark-rewriting-data
+    local: references/web/databricks-rewriting-data.md
+    fetched: 2026-12-11
+    spark_version: "n/a"
+    version_bucket: "n/a"
+    min_bytes: 1000
+  - id: databricks-kb-merge-pruning
+    type: web
+    url: https://kb.databricks.com/delta/delta-merge-into
+    local: references/web/databricks-kb-merge-pruning.md
+    fetched: 2026-12-11
+    spark_version: "n/a"
+    version_bucket: "n/a"
+    min_bytes: 2000
+  - id: databricks-range-join
+    type: web
+    url: https://docs.databricks.com/aws/en/optimizations/range-join
+    local: references/web/databricks-range-join.md
+    fetched: 2026-12-11
+    spark_version: "n/a"
+    version_bucket: "n/a"
+    min_bytes: 3000
+  - id: spark-python-udf-metrics-jira
+    type: jira
+    url: https://issues.apache.org/jira/browse/SPARK-34265
+    local: references/web/spark-python-udf-metrics-jira.md
+    fetched: 2026-12-11
+    spark_version: "n/a"
+    version_bucket: "n/a"
+    min_bytes: 1000

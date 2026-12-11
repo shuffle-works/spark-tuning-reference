@@ -64,10 +64,10 @@ stays alive and only the one failed read is lost[^4].
 > pull it from the event log or history server UI's per-stage task list, filtering for tasks
 > whose attempt number is greater than zero.
 
-The preventive lever: keep an executor's shuffle output available if it is lost, so retries don't recompute prior map work[^5]:
+The preventive lever: keep an executor's shuffle output available if the executor is lost, so retries don't recompute prior map work[^3]. Shuffle tracking (`spark.dynamicAllocation.shuffleTracking.enabled`) is documented with a default of `true`[^5], so setting it again changes nothing. If something has set it to `false`, remove that override or run the external shuffle service on each worker node[^3]:
 
 ```properties
-spark.dynamicAllocation.shuffleTracking.enabled=true
+spark.shuffle.service.enabled=true
 ```
 
 ## Limitations / false-positive risk

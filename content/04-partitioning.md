@@ -22,7 +22,7 @@ To size shuffle partitions from a job's actual behavior rather than a guess, Clo
 
 [Skew](#bottleneck-skew) specifically has documented, numeric detection thresholds under [Adaptive Query Execution](#aqe): a partition counts as skewed if it's larger than `spark.sql.adaptive.skewJoin.skewedPartitionFactor` (default 5.0) times the median partition size, and also larger than `spark.sql.adaptive.skewJoin.skewedPartitionThresholdInBytes` (default 256 MB)[^2][^9].
 
-On the input side, `spark.sql.files.maxPartitionBytes` (defaulting to 128 MB) governs the target chunk size when Spark splits splittable file-based sources (CSV, JSON, line-delimited text) into input partitions, based on file size[^1].
+On the input side, `spark.sql.files.maxPartitionBytes` (defaulting to 128 MB) governs the target chunk size when Spark packs file-based sources such as Parquet and ORC into input partitions[^2].
 
 ## Where a bad layout costs you
 

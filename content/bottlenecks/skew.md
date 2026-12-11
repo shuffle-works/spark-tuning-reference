@@ -126,8 +126,8 @@ threshold on noise alone. Treat the signal as a prompt to look at the stage, not
 <span class="tag">SHAPE</span> <span class="tag">EXPERIMENTAL</span>
 
 These are experimental, information-only heuristics about a stage's overall shape, not a
-graded finding. They read the relationship between a stage's task count and the cluster's
-resources, and none of them alone means something is wrong.
+graded finding. They read a stage's task count against the cluster's resources and its output
+volume against its input volume, and none of them alone means something is wrong.
 
 A stage's task count equals the number of partitions in its output, and each task runs as a
 single thread against one partition, so that count is what caps how much of the cluster the
@@ -138,9 +138,11 @@ stage can actually use. Three shapes are worth noticing:
   the cluster's CPU to work; the same shape also concentrates more memory pressure into
   each task's aggregation[^5]. Spark's guidance is to keep parallelism high enough that the
   cluster does not stay under-used, roughly 2 to 3 tasks per CPU core in general[^6].
-- **Data explosion** (task count far above cores, partitions tiny). Push the count too high
-  and partitions shrink until per-task overhead floods the stage, so the scheduling cost
-  starts to dominate the useful work[^7].
+- **Data explosion** (a stage's output far larger than its input). A cartesian-style join is one
+  cause: it joins every partition against every other and carries a high chance of data
+  explosion[^15]. Too many tiny tasks is a separate problem: push the partition count too high
+  and per-task overhead starts to dominate the useful work[^7], which the
+  [tiny tasks](#bottleneck-tiny-tasks) finding covers.
 - **Task and stage skew** (uneven task count or duration). A lopsided split shows up as a
   few tasks carrying the stage while the rest finish early, which is the same imbalance the
   graded `skew` finding above tracks by duration ratio.
@@ -164,3 +166,4 @@ stage can actually use. Three shapes are worth noticing:
 [^12]: [ShufflePartitionsUtil.scala (Spark 3.5.0 source)](https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/core/src/main/scala/org/apache/spark/sql/execution/adaptive/ShufflePartitionsUtil.scala)
 [^13]: [SPARK-56903: Spread NULL outer join keys across shuffle partitions](https://issues.apache.org/jira/browse/SPARK-56903)
 [^14]: [NULL Semantics (Spark SQL Reference)](https://spark.apache.org/docs/latest/sql-ref-null-semantics.html)
+[^15]: *High Performance Spark, 2nd Edition*, Karau, Polak & Warren, ch. 6
