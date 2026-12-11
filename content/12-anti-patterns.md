@@ -110,6 +110,7 @@ why it hurts, and how to fix it.
     - **Fix:** Increase `spark.sql.shuffle.partitions` if tasks are processing multiple GB each
       and spilling; decrease it if tasks finish in a couple of seconds and write tiny files. A
       rough starting target is 100–200 MB of data per task, tuned per dataset.[^10]
+      With AQE coalescing on (the default), the setting is the starting count and AQE sets the final count; see [Partition count under AQE](#aqe).[^11]
 
 10. **Broadcasting a table that's too large**
     - **What:** Forcing or allowing a broadcast join on a table that's too large to broadcast
