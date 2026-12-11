@@ -1,4 +1,4 @@
 flowchart LR
-    A["app.startTime"] --> G["Acquiring executors,<br/>no tasks run yet"]
-    G --> F["firstStageSubmittedAt<br/>(first SparkListenerStageSubmitted)"]
-    G -.->|"cold-start delay<br/>(Warning above 30 s)"| F
+    S["First SparkListenerStageSubmitted"] --> G["Waiting for an executor,<br/>no tasks run"]
+    G --> E["First executor added<br/>after the submission"]
+    S -.->|"cold-start delay"| E

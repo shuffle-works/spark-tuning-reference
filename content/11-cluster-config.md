@@ -171,11 +171,13 @@ provisioning and JVM startup cost repeatedly instead of running tasks.
 
 ### How it's detected
 
-An executor counts as short-lived when its lifetime, from its `ExecutorAdded` event to
-either its `ExecutorRemoved` event or the end of the run if it was never removed, is
-short. The check runs once a run has added enough executors that a two- or three-executor
-job does not register on ordinary scale-down. The signal is the share of added executors
-that are short-lived, and a larger share raises the level from warning to critical.
+An executor counts as short-lived when the time from its `ExecutorAdded` event to its
+`ExecutorRemoved` event is short. Only executors with a removal event have a measured lifetime:
+an executor still alive at the end of the run was never torn down, so it counts in neither the
+short-lived count nor the total. The check needs a complete run and enough removed executors that
+a two- or three-executor job does not register on ordinary scale-down. The signal is the share of
+removed executors that are short-lived, and a larger share raises the level from warning to
+critical.
 
 <!-- detector:autoscalingChurn -->
 
@@ -192,12 +194,17 @@ overhead than one that settles into a stable executor count.
 
 ### How to fix it
 
+With dynamic allocation on:
+
 - Raise `spark.dynamicAllocation.executorIdleTimeout` (default 60s[^3]) so an executor
   survives a brief lull instead of being released the moment it goes idle, only to be
-  requested again shortly after.
-- Widen the gap between `spark.dynamicAllocation.minExecutors` and `.maxExecutors`[^3]:
-  bounds set too close together force Spark to repeatedly add and remove executors to
-  track small fluctuations in the task backlog instead of settling into a stable range.
+  requested again shortly after. An executor is removed once it has been idle longer than
+  this timeout[^6], so a longer timeout also holds idle executors for longer: it trades churn
+  against idle capacity (see [utilization](#bottleneck-utilization)).
+
+With dynamic allocation off, executors are not added and removed by autoscaling, so short-lived
+executors point to executor loss and not to `spark.dynamicAllocation.executorIdleTimeout`. Check the cluster manager's logs for
+the reason each executor ended.
 
 ## Managed-platform overrides
 

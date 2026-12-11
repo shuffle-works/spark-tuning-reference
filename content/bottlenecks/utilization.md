@@ -8,7 +8,7 @@ Executor utilization measures how much of the cluster's allocated core-time a jo
 
 ## How it's detected
 
-The signal is the ratio of busy executor core-time to the core-time available over the run: peak concurrent cores multiplied by the app's duration.
+The signal is the ratio of busy executor core-time to the core-time the run was allocated: each executor's cores multiplied by the time that executor was alive. Busy time counts every core a task occupies, so a task that waits on shuffle fetches still counts as busy[^15].
 
 A low ratio raises the finding. The severity follows the generated table at the marker.
 
@@ -22,6 +22,7 @@ Idle executors are allocation you're paying for without getting work done. One c
 
 - Reach for `repartition` (not `coalesce`) when you need to raise partition count or rebalance data: `coalesce` only avoids a shuffle when shrinking partition count, and doing so also drags the entire upstream stage down to the reduced parallelism[^4][^2].
 - Size partitions so the task count is at least the core count available across executors, to avoid leaving cores idle[^1].
+- Hold fewer executors. With dynamic allocation off, lower `spark.executor.instances` or turn dynamic allocation on so idle executors are released after `spark.dynamicAllocation.executorIdleTimeout`[^5]. With dynamic allocation on, lower `spark.dynamicAllocation.maxExecutors` (default `infinity`), and lower `spark.dynamicAllocation.minExecutors` (default `0`) when it is set above zero[^3].
 - Under dynamic allocation, lower `spark.dynamicAllocation.executorAllocationRatio` below its default of `1.0` to scale back the number of executors requested for workloads made up of many small tasks[^3].
 - Dynamic allocation requires shuffle tracking, the external shuffle service, or shuffle-block decommissioning to be enabled as a precondition[^3]; without one of them, an executor removed mid-shuffle takes its unfetched shuffle files with it, forcing a recompute[^5], which undercuts using dynamic allocation to shed idle executors in the first place. `spark.dynamicAllocation.shuffleTracking.enabled` defaults to `true` since Spark 3.0, satisfying that precondition without needing a separate external shuffle service[^3].
 
@@ -37,9 +38,19 @@ spark.conf.set("spark.dynamicAllocation.executorAllocationRatio", "0.5")  # 0.5 
 
 ## Limitations / false-positive risk
 
-A low average-to-peak ratio isn't always waste. A bursty or I/O-bound job legitimately holds executors while tasks wait on external systems rather than burning cores, and the ratio is sensitive to short stages, where a brief spike in allocation skews the average without meaning the cluster was genuinely idle.
+A low ratio isn't always waste. Bursty jobs legitimately hold executors between bursts. Short stages also skew the ratio, because a brief spike in allocation moves the average without the cluster being genuinely idle. Tasks that mostly wait on I/O still score as busy, because a waiting task occupies its core. The finding reports CPU time over the same allocated core-time as a companion figure: `executorCpuTime` is the CPU time the executor spent on a task, while `executorRunTime` is its elapsed time[^15].
 
 > **Managed platforms:** Several platforms scale executors for you. Databricks autoscaling replaces `spark.dynamicAllocation.enabled`,[^13] and AWS Glue auto scaling adds and removes workers by per-stage parallelism.[^14] See [Cluster Tuning](#cluster-config) for the per-platform overrides.
+
+### Right-sizing
+
+<span class="tag">UTIL</span>
+
+A stage can occupy no more cores than it has tasks: the guidance is to keep at least as many partitions as there are cores, so no core sits idle[^1]. The same limit works in reverse, so a cluster wider than the parallelism of its stages holds cores that cannot all be busy.
+
+The right-sizing finding models this. It spreads each stage's total task time over the smaller of the core count and the stage's task count, and reports the smallest core count whose modeled stage time stays close to the observed time. The model is idealized: it spreads tasks evenly and ignores scheduling and shuffle costs, so the finding carries low confidence and appears only when the model reproduces the observed run. Treat the core count as a starting point for a test run with fewer cores. The fix is the same as for low utilization: hold fewer executors, as described above.
+
+<!-- detector:rightSizing -->
 
 ## Core locality {#bottleneck-core-locality}
 
@@ -66,18 +77,17 @@ at the marker shows.
 
 A task denied process- or node-local placement pulls its input over the network or
 through inter-process I/O instead of reading it from local memory or disk, adding latency
-to every task that lands that way. Spread across a whole run, a high non-local share adds
-up to a meaningful share of total task time spent moving data that a better-placed
-schedule wouldn't have had to move.
+to every task that lands that way. The event log does not measure what a non-local fetch cost, so the cost the finding reports is a model with a fixed assumed cost per non-local task, not a measurement.
 
 ### How to fix it
 
-- Check `spark.locality.wait` (default 3s) and its per-level overrides
-  (`.process`/`.node`/`.rack`): a wait set too short gives Spark less time to find a
-  local slot before it falls back to a less-local one.
-- Check executor and data colocation: if the executors are running far from where the
-  data actually lives (a different rack, a different zone), no amount of locality-wait
-  tuning fixes a placement that isn't available to begin with.
+- Check whether any task in the stages with non-local tasks ran process- or node-local. If some
+  did, a data-local executor exists. Raise `spark.locality.wait` (default 3s) or its per-level
+  overrides (`.process`/`.node`/`.rack`) to give Spark more time to find a local slot before it
+  falls back to a less-local one[^3].
+- If no task ever ran process- or node-local, no data-local executor existed, and a longer wait
+  only delays every task before the same fallback[^3]. Place executors on the hosts that hold the
+  data instead: no locality-wait tuning fixes a placement that isn't available to begin with.
 
 ## Caching opportunity {#bottleneck-caching-opportunity}
 
@@ -143,3 +153,4 @@ A persisted RDD you've stopped using still occupies memory until the app ends or
 [^12]: [Parallelize tasks (AWS Prescriptive Guidance: Tuning AWS Glue for Apache Spark)](https://docs.aws.amazon.com/prescriptive-guidance/latest/tuning-aws-glue-for-apache-spark/parallelize-tasks.html)
 [^13]: [Set Spark configuration properties on Databricks](https://docs.databricks.com/aws/en/spark/conf)
 [^14]: [Using auto scaling for AWS Glue](https://docs.aws.amazon.com/glue/latest/dg/auto-scaling.html)
+[^15]: [Monitoring and Instrumentation](https://spark.apache.org/docs/latest/monitoring.html#spark-history-server)

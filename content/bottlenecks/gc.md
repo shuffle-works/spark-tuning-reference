@@ -47,6 +47,8 @@ failure.[^3]
 
 ## How to fix it
 
+- Create fewer objects. The cost of garbage collection is proportional to the number of Java objects, so data structures with fewer objects (an array of `Int`s instead of a `LinkedList`) lower it. Persisting objects in serialized form leaves one byte array per RDD partition, and the tuning guide names serialized caching as the first thing to try when GC is a problem[^5].
+- If full GCs repeat before a task completes, the executors lack memory for executing tasks[^5]. Raise `spark.executor.memory`, and size the container request to match: it is the sum of `spark.executor.memoryOverhead`, `spark.executor.memory`, `spark.memory.offHeap.size` and `spark.executor.pyspark.memory`[^4].
 - Keep cores per executor down rather than packing an entire node's cores onto one JVM (the
   common ~5-cores-per-executor guideline). That avoids the excessive-garbage-collection
   failure mode documented for fat-executor configurations.[^2]

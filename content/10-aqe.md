@@ -53,7 +53,7 @@ What you're looking for in that adaptive plan are the specific runtime rewrites 
 
 - **Partition coalescing.** AQE combines *adjacent* small post-shuffle partitions into bigger
   ones by reading shuffle file statistics,[^2] targeting
-  `spark.sql.adaptive.advisoryPartitionSizeInBytes` (default 64 MB).[^6] In a worked example,
+  `spark.sql.adaptive.advisoryPartitionSizeInBytes` (default 64 MB) when `parallelismFirst` is `false`; the default `true` derives a smaller target from cluster parallelism instead.[^6][^8] In a worked example,
   five post-shuffle partitions where three are small get coalesced into one, cutting the
   final-aggregation task count from five to three.[^2]
 - **Skew splitting.** A partition is considered skewed if its size is larger than the median
@@ -125,14 +125,16 @@ physical/execution plan is chosen after that cache lookup already happened.[^10]
 
 ## How to fix it
 
+**Partition count under AQE.** With AQE and coalescing on, `spark.sql.shuffle.partitions` (default 200) is the starting count, not the final one. The starting count is `spark.sql.adaptive.coalescePartitions.initialPartitionNum`, which equals `spark.sql.shuffle.partitions` when unset, and Spark picks the final number at runtime once that starting number is large enough.[^6][^8] The final count follows the target size. With `parallelismFirst` at its default of `true`, the target comes from the cluster's default parallelism and only `minPartitionSize` (1 MB) is enforced.[^6][^8] With `false`, Spark merges toward `advisoryPartitionSizeInBytes` (64 MB).[^6] That advisory size also sets how skewed partitions are split.[^6] With AQE or coalescing off, `spark.sql.shuffle.partitions` is the count each shuffle uses.[^3][^6]
+
 AQE's coalescing, skew-handling, and join-promotion rules only fire once
 `spark.sql.adaptive.enabled` is on, and each has its own knobs worth tuning rather than leaving
 at the defaults:
 
 - `spark.sql.adaptive.coalescePartitions.enabled` (default true) turns on partition
   coalescing; `spark.sql.adaptive.advisoryPartitionSizeInBytes` (default 64 MB) sets its
-  target size.[^6] `spark.sql.adaptive.coalescePartitions.minPartitionNum` bounds the minimum
-  resulting parallelism,[^4] and `spark.sql.adaptive.coalescePartitions.minPartitionSize`
+  target size when `parallelismFirst` is `false`.[^6] `spark.sql.adaptive.coalescePartitions.minPartitionNum` suggests, without guaranteeing, a minimum
+  resulting parallelism[^4][^3] and is deprecated since 3.2,[^3] and `spark.sql.adaptive.coalescePartitions.minPartitionSize`
   (default 1 MB, since 3.2) sets a floor on coalesced partition size for when the adaptively
   calculated target is too small.[^6]
 - `spark.sql.adaptive.coalescePartitions.parallelismFirst` (default true, since 3.2) tells

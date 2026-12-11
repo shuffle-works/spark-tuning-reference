@@ -65,9 +65,8 @@ why it hurts, and how to fix it.
     - **What:** Treating `df.cache(); df.count()` as a guarantee that the DataFrame remains
       fully persisted for later actions.
     - **Detect:** Later actions on a supposedly-cached DataFrame recompute from source instead
-      of hitting the cache. There's no built-in visibility into how much of a DataFrame is
-      still actually cached, so this typically only surfaces as unexpectedly slow
-      recomputation.[^7]
+      of hitting the cache. The `storage/rdd` REST endpoint lists the stored RDDs and gives the storage status of each,[^13]
+      so check residency there instead of waiting for slow recomputation to reveal it.
     - **Why:** `count()` does force every partition to be computed and attempted for caching,
       unlike `take`/`limit`, which only touch the partitions they need.[^5][^7] But partitions
       can't be fractionally cached: if there isn't room for all of them, the ones that don't
@@ -78,8 +77,7 @@ why it hurts, and how to fix it.
       and recomputes from source.[^7] Losing an executor drops any cached block that wasn't
       stored with a replicated storage level like `MEMORY_AND_DISK_2`.[^7]
     - **Fix:** Keep using `.cache()` followed by `.count()` to force materialization, but don't
-      assume that guarantees persistence (there's no built-in way to confirm how much of the
-      DataFrame is actually cached[^7]), and use a replicated storage level if losing a cached
+      assume that guarantees persistence (the `storage/rdd` endpoint shows how much of it is cached[^13]), and use a replicated storage level if losing a cached
       partition to executor failure would be costly.
 
 8. **Row-at-a-time Python UDFs**
@@ -112,6 +110,7 @@ why it hurts, and how to fix it.
     - **Fix:** Increase `spark.sql.shuffle.partitions` if tasks are processing multiple GB each
       and spilling; decrease it if tasks finish in a couple of seconds and write tiny files. A
       rough starting target is 100–200 MB of data per task, tuned per dataset.[^10]
+      With AQE coalescing on (the default), the setting is the starting count and AQE sets the final count; see [Partition count under AQE](#aqe).[^11]
 
 10. **Broadcasting a table that's too large**
     - **What:** Forcing or allowing a broadcast join on a table that's too large to broadcast
@@ -171,3 +170,4 @@ why it hurts, and how to fix it.
 [^10]: [Spark Partitions](https://luminousmen.com/post/spark-partitions)
 [^11]: [Configuration — Spark](https://spark.apache.org/docs/latest/configuration.html)
 [^12]: [Performance Tuning (Spark SQL, DataFrames and Datasets Guide)](https://spark.apache.org/docs/latest/sql-performance-tuning.html)
+[^13]: [Monitoring and Instrumentation](https://spark.apache.org/docs/latest/monitoring.html)
