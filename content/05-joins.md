@@ -27,6 +27,26 @@ Picking a strategy is one thing; paying for it is another. Broadcasting isn't fr
 
 Bucketing's shuffle-free path also has a real tradeoff once bucket counts don't match exactly. Since Spark 3.1, `spark.sql.bucketing.coalesceBucketsInJoin.enabled` lets Spark coalesce the side with more buckets down to the smaller count, but only within a ratio bounded by `spark.sql.bucketing.coalesceBucketsInJoin.maxBucketRatio` (default `4`). Enabling it can still remove the shuffle, but it does so by cutting parallelism on the finer-grained side, and Spark's own docs note it "could possibly cause OOM for shuffled hash join" as a result[^5]. Outside that ratio, or with coalescing disabled, mismatched bucket counts get no free win at all: the join simply falls back to a normal shuffle.
 
+## Joins with no equality key
+
+Efficient joins depend on Spark repartitioning the data so that equality can be computed between two partitions[^1]. A UDF, a regex or `>=` still works as a join condition, but it forces something close to a cartesian join, because Spark has no static way to put matching rows in the same partition[^1]. Equality on the results of expressions is still an equi-join. `strLen(df1("name")) === strLen(df2("name"))` runs as a regular join, while a UDF that takes both names and returns a boolean forces an all-to-all comparison[^1].
+
+With no equi-join key, the planner tries a broadcast nested loop join first, when a side can be broadcast. It then tries a cartesian product, which exists only for inner-like join types. If neither applies, it builds a broadcast nested loop join anyway, and the source comment on that branch reads "This join could be very slow or OOM"[^16]. In the physical plan these show up as `BroadcastNestedLoopJoin` and `CartesianProduct` nodes, from the `BroadcastNestedLoopJoinExec` and `CartesianProductExec` operators[^16].
+
+Both nodes cost more than the join keys suggest. A broadcast nested loop join iterates over the data several times to evaluate the condition, so it performs poorly unless one pass is enough, and it can run out of memory when the broadcast side is large[^1]. A cartesian product computes each partition against every other partition, which makes it the join most likely to blow up the data size[^1].
+
+Two fixes apply in open-source Spark. First, give Spark an equality: compare the derived values from each side with `=` instead of passing both columns to one boolean function[^1]. Second, confirm that a cross join is intended. A cartesian product is only planned for inner-like joins[^16]. If a `CartesianProduct` node appears and you did not write a cross join, check the join condition.
+
+## Join keys of different types
+
+When the two sides of a join equality have different types, Spark inserts a cast so both sides compare in one type, and the cast sits inside the join key in the plan. Joining an `int` column to a `bigint` column gives `SortMergeJoin [cast(id#10 as bigint)], [id#12L], Inner`[^18]. With ANSI mode on (`spark.sql.ansi.enabled`, default `false`), the common type comes from a precedence list, from narrowest to widest: Byte, Short, Int, Long, Decimal, Float, Double. The least common type of Byte, Short or Int and String is Long, and of Decimal or Float and String is Double[^19].
+
+The cast changes the shuffle. The exchange partitions by the cast expression, not by the plain column. In one Spark pull request, `t1 JOIN t2 ON t1.id = t2.id JOIN t3 ON t1.id = t3.id` joins two `int` columns and then a `bigint` column. The plan shows the first join hash-partitioned on `id#10` and an `Exchange hashpartitioning(cast(id#10 as bigint), 5)` above it before the second join, so data already partitioned by the plain key is shuffled again[^18].
+
+Spark cannot reuse the partitioning because values of different integral types hash differently. A reviewer on that pull request showed that `Murmur3Hash` of the `int` literal 100, modulo 10, gives 3, while the same value cast to a long gives 0[^18]. That pull request proposed dropping the cast on integral keys to save the shuffle. A committer noted in the thread that the shuffle hash is tied to the specific integral type, which makes join keys sensitive to a cast, and that bucketed tables keep it that way[^18]. A bucketed key therefore does not line up with a differently typed key on the other side.
+
+Casting down is not a workaround. The same thread notes that with an `int` comparison, every long value above `Int.MaxValue` goes to one partition, while a `long` comparison spreads them out[^18]. Declare the join key with the same type in both tables, and keep it the same across successive joins on that key, so each exchange hashes the plain column.
+
 ## Forcing a strategy
 
 When the automatic choice isn't the right one, Spark still lets you override it directly. Join hints force a specific strategy per relation, and Spark honors them even against its own size-based defaults:
@@ -44,9 +64,17 @@ For repeated joins on the same key, bucketing both tables to the *same* bucket c
 
 Multi-way join reordering is a deliberate opt-in: enable `spark.sql.cbo.enabled` for cost-based statistics, then `spark.sql.cbo.joinReorder.enabled` for the reordering rule itself. `spark.sql.cbo.joinReorder.dp.threshold` caps the dynamic-programming enumeration at 12 joined nodes by default, and `spark.sql.cbo.joinReorder.dp.star.filter` applies star-join filter heuristics on top of it[^5]. A lighter-weight alternative that skips full CBO is `spark.sql.cbo.starSchemaDetection` (default `false`), which enables join reordering based on star-schema detection alone[^5].
 
-For [skewed join keys](#bottleneck-skew), Spark offers two built-in alternatives to hand-rolled salting: AQE's skew-join handling (`spark.sql.adaptive.skewJoin.enabled`), which detects oversized shuffle partitions at runtime and splits them automatically, replicating if needed[^10][^5], and Databricks' declarative `SKEW` hint, which builds a skew-aware plan without any manual salting[^11]. Manual salting remains the fallback where neither is available: add a random salt column to the join key on both sides so a hot key spreads across many partitions (exploding the dimension side into one row per salt value and assigning a random salt on the fact side), then join on the composite `(key, salt)` pair[^12]. AQE's rule covers only sort-merge and shuffled hash joins, splits only the side the join type allows (a full outer join allows neither), and skips a shuffle that you wrote yourself, such as a join fed by `repartition`[^13][^14]. In an eligible join the split can still spread a single hot key, such as NULL, over several tasks, because it cuts by ranges of map outputs, not by key[^13]. It cannot when one map task wrote the whole partition[^15]. See [Task Skew](#bottleneck-skew) for the other hot-key fixes.
+For [skewed join keys](#bottleneck-skew), Spark offers a built-in alternative to hand-rolled salting: AQE's skew-join handling (`spark.sql.adaptive.skewJoin.enabled`), which detects oversized shuffle partitions at runtime and splits them automatically, replicating if needed[^10][^5]. Manual salting remains the fallback where AQE is not available: add a random salt column to the join key on both sides so a hot key spreads across many partitions (exploding the dimension side into one row per salt value and assigning a random salt on the fact side), then join on the composite `(key, salt)` pair[^12]. AQE's rule covers only sort-merge and shuffled hash joins, splits only the side the join type allows (a full outer join allows neither), and skips a shuffle that you wrote yourself, such as a join fed by `repartition`[^13][^14]. In an eligible join the split can still spread a single hot key, such as NULL, over several tasks, because it cuts by ranges of map outputs, not by key[^13]. It cannot when one map task wrote the whole partition[^15]. See [Task Skew](#bottleneck-skew) for the other hot-key fixes.
 
 > **Native engines:** [Photon](#native-photon), [Apache Gluten](#native-gluten) and [Apache DataFusion Comet](#native-comet) cover join settings and plan reading under native engines.
+
+## Platform-specific: Databricks
+
+The features below exist only on Databricks. The rest of this page applies to open-source Spark.
+
+**Range joins.** A range join checks whether a value falls inside a range, or whether two ranges overlap, instead of testing equality. The Databricks range join optimization splits the value domain into bins of equal size and compares only rows in overlapping bins[^17]. It applies to point-in-interval and interval-overlap conditions on numeric, `DATE` or `TIMESTAMP` values of one type, for inner joins and some outer joins[^17]. Databricks SQL derives the bin size on its own. Elsewhere you set it with a `RANGE_JOIN(relation, binSize)` hint or a session configuration[^17]. A small bin size filters more candidate matches, but it becomes inefficient when intervals are much longer than the bin, because each interval then overlaps many bins[^17].
+
+**Skew hint.** Databricks' declarative `SKEW` hint builds a skew-aware plan without any manual salting[^11].
 
 ## Sources
 
@@ -65,3 +93,7 @@ For [skewed join keys](#bottleneck-skew), Spark offers two built-in alternatives
 [^13]: [OptimizeSkewedJoin.scala (Spark 3.5.0 source)](https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/core/src/main/scala/org/apache/spark/sql/execution/adaptive/OptimizeSkewedJoin.scala)
 [^14]: [ShuffleExchangeExec.scala (Spark 3.5.0 source)](https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/core/src/main/scala/org/apache/spark/sql/execution/exchange/ShuffleExchangeExec.scala)
 [^15]: [ShufflePartitionsUtil.scala (Spark 3.5.0 source)](https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/core/src/main/scala/org/apache/spark/sql/execution/adaptive/ShufflePartitionsUtil.scala)
+[^16]: [SparkStrategies.scala (Spark 3.5.0)](https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/core/src/main/scala/org/apache/spark/sql/execution/SparkStrategies.scala)
+[^17]: [Range join optimization (Databricks)](https://docs.databricks.com/aws/en/optimizations/range-join)
+[^18]: [SPARK-46219: Unwrap cast in join predicates (Apache Spark pull request 44133)](https://github.com/apache/spark/pull/44133)
+[^19]: [ANSI Compliance (Spark 3.5.0)](https://spark.apache.org/docs/3.5.0/sql-ref-ansi-compliance.html)

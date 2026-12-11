@@ -39,6 +39,24 @@ Compression choice trades CPU against I/O and storage. Once I/O stops being the 
 
 Writer-version and schema changes matter because they fail at read time, for whoever reads the data next (not at write time, for whoever wrote it). A `parquet.writer.version=2` file is simply unreadable by any engine that only understands the original page header[^11]. Schema drift has its own correctness angle: for [Delta Lake](#table-formats) tables, adding a column via `mergeSchema` causes existing rows, when read back, to have that new column's value read as `NULL`[^20], a defined outcome, but one that changes what a downstream query sees for rows written before the schema changed.
 
+## Partition pruning
+
+A partitioned table is stored as one directory per partition value, such as `region=US/` and `region=EU/`[^12]. Pruning means Spark skips whole directories, so which filters qualify decides how much of the table a query reads.
+
+Spark's file-source planning sorts every filter on the relation into four categories. A filter that uses partition keys only prunes the directories to read. One that uses bucket keys only can optionally prune files. A filter on keys stored in the data can optionally skip groups of data inside files. The fourth group is evaluated again after the scan[^23]. The scan carries the first and third categories as `partitionFilters` and `dataFilters`[^24]. A `FileScan` line in `explain` prints them as `PartitionFilters: [...]` and `DataFilters: [...]`, next to `PushedFilters` and `ReadSchema`[^25]. An empty `PartitionFilters` list on a partitioned table means no filter qualified for directory pruning.
+
+A filter on a non-partition column lands in `DataFilters`. It can help inside the files that get read, but it does not prune directories[^24].
+
+For tables whose partitions live in the Hive metastore, Spark pushes some partition predicates down to the metastore so unmatching partitions are eliminated earlier[^17]. If the metastore call fails, the query fails by default. Setting `spark.sql.hive.metastorePartitionPruningFallbackOnException` (default `false`) makes Spark list all partitions and prune on the client side instead, and Spark warns that performance may degrade when there are many partitions to list[^17].
+
+A join can prune partitions too, through dynamic partition pruning. When a join on a partition column also has a filter on the other side, Spark turns one side into a broadcast "filter" that skips the partitions of the other side that cannot produce output rows[^27]. A fact table partitioned by date, joined to a small dimension filtered to the last seven days, reads only those seven date partitions, even though the filter is on the other table[^12].
+
+The pruning rule starts from the equi-join keys of the `ON` clause. It checks that the join column on the table side is a partition column, that the join type allows pruning that side, and that the other side has a selective predicate. Pruning the left side is allowed for inner, left semi and right outer joins. Pruning the right side is allowed for inner and left outer joins. It does not apply to streaming plans or correlated subqueries[^27]. `spark.sql.optimizer.dynamicPartitionPruning.enabled` defaults to `true`[^27]. `spark.sql.optimizer.dynamicPartitionPruning.reuseBroadcastOnly` also defaults to `true`. With it, Spark applies pruning only when the broadcast exchange of a broadcast hash join can be reused as the pruning filter, so the dimension side has to be small enough to broadcast[^22][^12]. The broadcast-reuse, statistics and fallback-ratio settings arrived in Spark 3.0.0[^22].
+
+## Platform-specific: Databricks
+
+A Databricks support article shows what a missing partition filter costs on a Delta table. A `MERGE INTO` matched only on `id` against a table with 1000 partitions produced a plan with `PartitionCount: 1000`, which means Spark scanned all 1000 partitions, although the update data only had two partition values. The fix is to name the partitions the query needs in the query itself, so that partition pruning is performed[^26].
+
 ## Choosing and tuning the format
 
 A few defaults cover most cases despite those tradeoffs. Default to Parquet. Reach for ORC specifically when the same data also has to serve Hive consumers or existing Hive ORC tables, where ORC is the better-optimized target[^1].
@@ -79,3 +97,8 @@ Don't flip `parquet.writer.version` to `2` without confirming every downstream r
 [^20]: *Learning Spark, 2nd Edition*, Damji, Wenig, Das & Lee, ch. 9
 [^21]: [The Apache Spark Optimization Checklist](https://luminousmen.com/post/the-apache-spark-optimization-checklist)
 [^22]: [SQLConf.scala](https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/catalyst/src/main/scala/org/apache/spark/sql/internal/SQLConf.scala)
+[^23]: [FileSourceStrategy.scala (Spark 3.5.0)](https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/core/src/main/scala/org/apache/spark/sql/execution/datasources/FileSourceStrategy.scala)
+[^24]: [DataSourceScanExec.scala (Spark 3.5.0)](https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/core/src/main/scala/org/apache/spark/sql/execution/DataSourceScanExec.scala)
+[^25]: [Bucketing: The Internals of Spark SQL](https://books.japila.pl/spark-sql-internals/bucketing/)
+[^26]: [How to improve performance of Delta Lake MERGE INTO queries using partition pruning (Databricks)](https://kb.databricks.com/delta/delta-merge-into)
+[^27]: [What's new in Apache Spark 3: dynamic partition pruning](https://www.waitingforcode.com/apache-spark-sql/whats-new-apache-spark-3-dynamic-partition-pruning/read)
