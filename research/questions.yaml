@@ -1030,3 +1030,15 @@ questions:
   version: n/a
   k: null
   status: answered
+- id: 3.13-q24
+  section: 3.13-bottleneck-reference
+  text: Under AQE which size decides a runtime broadcast and which configuration key governs it, when a BROADCAST hint forces a broadcast above the threshold, and which side of each join type can be broadcast?
+  version: n/a
+  k: null
+  status: needs-review
+- id: 3.13-q25
+  section: 3.13-bottleneck-reference
+  text: How does Spark pack small input files into read partitions, and what do spark.sql.files.maxPartitionBytes and spark.sql.files.openCostInBytes control?
+  version: n/a
+  k: null
+  status: needs-review
