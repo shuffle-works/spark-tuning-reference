@@ -1126,3 +1126,63 @@ questions:
   version: n/a
   k: 60
   status: answered
+- id: 3.13-q31
+  section: 3.13-bottleneck-reference
+  text: Which task failure reasons count toward spark.task.maxFailures, and what does the exitCausedByApp flag of ExecutorLostFailure change about that count?
+  version: '3.5'
+  k: null
+  status: answered
+- id: 3.13-q32
+  section: 3.13-bottleneck-reference
+  text: 'How does the DAGScheduler react to a FetchFailed: which shuffle map output does it unregister and re-run, and how many consecutive stage attempts does it allow before it aborts the stage?'
+  version: '3.5'
+  k: 40
+  status: answered
+- id: 3.13-q33
+  section: 3.13-bottleneck-reference
+  text: 'Task failed 4 times, most recent failure; Stage has failed the maximum allowable number of times: 4. Which scheduler code produces each abort message?'
+  version: '3.5'
+  k: 40
+  status: answered
+- id: 3.13-q34
+  section: 3.13-bottleneck-reference
+  text: In the Spark 3.5 configuration table, what are the defaults of spark.speculation.multiplier, spark.speculation.quantile and spark.speculation.interval?
+  version: '3.5'
+  k: 30
+  status: answered
+- id: 3.13-q35
+  section: 3.13-bottleneck-reference
+  text: When a speculative copy of a task and its original attempt both run, what does Spark do with the attempt that does not finish first?
+  version: '3.5'
+  k: null
+  status: answered
+- id: 3.13-q36
+  section: 3.13-bottleneck-reference
+  text: What do spark.default.parallelism and spark.sql.shuffle.partitions each size, and which one applies to DataFrame shuffles?
+  version: '3.5'
+  k: 40
+  status: answered
+- id: 3.13-q37
+  section: 3.13-bottleneck-reference
+  text: Which task metrics separate a slow task caused by garbage collection, by shuffle fetch wait, or by a larger input from one caused by a slow host?
+  version: n/a
+  k: null
+  status: answered
+- id: 3.13-q38
+  section: 3.13-bottleneck-reference
+  text: What does exitCausedByApp mean on an ExecutorLostFailure, and does an executor loss that the application did not cause count toward a task failure?
+  version: '3.5'
+  k: null
+  status: answered
+- id: 3.13-q39
+  section: 3.13-bottleneck-reference
+  text: With adaptive query execution coalescing enabled, what does spark.sql.shuffle.partitions control, and what size does Spark coalesce shuffle partitions toward?
+  version: '3.5'
+  k: null
+  status: answered
+- id: 3.13-q40
+  section: 3.13-bottleneck-reference
+  text: For a stage that reads files with no shuffle, what caps the bytes Spark packs into one input partition?
+  version: '3.5'
+  k: null
+  status: answered

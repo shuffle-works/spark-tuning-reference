@@ -27,13 +27,14 @@ above) is the wasted time.
 
 The two causes are handled differently by Spark's own machinery, which is how they can be told
 apart after the fact. An `ExecutorLostFailure` removes the executor (and any shuffle map output
-it had already written) from the pool outright[^3]. A shuffle `FetchFailed`, by contrast, is a
-read-side failure against a still-alive remote executor, and Spark's own exclusion machinery
-treats it as a distinct category from a general executor loss:
-`spark.excludeOnFailure.killExcludedExecutors` governs whether Spark kills executors "excluded
-on fetch failure or excluded for the entire application"[^4], a separate bucket from executor
-loss in Spark's accounting. That distinction (executor-loss bucket vs. fetch-failure bucket)
-is the basis for identifying which cause dominated a given stage's retry waste.
+it had already written) from the pool outright[^3].
+
+A shuffle `FetchFailed` means a task could not fetch shuffle data
+from a remote node, which in the source's words "probably means we have lost the remote
+executors the task is trying to fetch from, and thus need to rerun the previous stage"[^4]. The
+event log records the failure `Reason` of every attempt, so each abandoned attempt can be
+assigned to one of the two causes by that field[^6], and the cause that dominates a stage's
+retry waste is the one whose attempts burned the most executor time.
 
 <!-- detector:retryWaste -->
 
@@ -42,8 +43,13 @@ is the basis for identifying which cause dominated a given stage's retry waste.
 A lost executor can waste more than just the in-flight task's time: "dynamic allocation may
 remove an executor before the shuffle completes, in which case the shuffle files written by that
 executor must be recomputed unnecessarily"[^3], so prior map-output work from that same executor
-may need redoing too. A `FetchFailed` doesn't carry that same risk, since the remote executor
-stays alive and only the one failed read is lost[^4].
+may need redoing too.
+
+A `FetchFailed` costs more than the one failed read too. The `DAGScheduler` marks the map output
+whose fetch failed as broken and resubmits the stage that computes it[^7], so that map work is
+redone. The source says fetch failures do not abort the stage after 4 task failures and instead
+"immediately go back to the stage which generated the map output, and regenerate the missing
+data"[^4].
 
 ## How to fix it
 
@@ -52,10 +58,14 @@ stays alive and only the one failed read is lost[^4].
   a clean-looking stage can still be hiding significant wasted compute[^1].
 - If the dominant cause is executor loss, investigate node-level stability (OOM-kills, node
   death, aggressive dynamic-allocation deallocation) rather than the task logic itself, since
-  the lost executor's prior shuffle-write work may also need recomputing[^3].
-- If the dominant cause is `FetchFailed`, check whether `spark.excludeOnFailure.killExcludedExecutors`
-  is causing repeated exclusion churn on otherwise-live executors, and treat it separately from
-  outright executor loss[^4].
+  the lost executor's prior shuffle-write work may also need recomputing[^3]. Check the
+  `exitCausedByApp` flag on the lost executors: when it is false, Spark records that the executor
+  exited for a reason unrelated to the running tasks and does not count the loss toward
+  `spark.task.maxFailures`[^8], so look at what removed the executor before the task logic.
+- If the dominant cause is `FetchFailed`, the shuffle output behind the failed fetch is gone or
+  unreachable, most likely because the executor that held it was lost[^4]. Find out why that
+  executor or its shuffle files disappeared, for example dynamic allocation removing it before
+  the shuffle completed[^3], instead of tuning the stage that reads the data.
 - See also [job failure rate](#bottleneck-job-failure-rate): retry waste can pile up quietly on
   a job that ultimately succeeds, while the same underlying causes (exhausted at a higher
   threshold) are what push a job to fail outright.
@@ -88,5 +98,8 @@ exact ledger.
 [^1]: [Monitoring and Instrumentation](https://spark.apache.org/docs/latest/monitoring.html)
 [^2]: [Spark: Anatomy of Spark Application](https://luminousmen.com/post/spark-anatomy-of-spark-application)
 [^3]: [Job Scheduling (Spark)](https://spark.apache.org/docs/latest/job-scheduling.html)
-[^4]: [Configuration (Spark)](https://spark.apache.org/docs/latest/configuration.html)
+[^4]: [TaskEndReason.scala](https://raw.githubusercontent.com/apache/spark/v3.5.0/core/src/main/scala/org/apache/spark/TaskEndReason.scala)
 [^5]: [Configuration (Spark)](https://spark.apache.org/docs/latest/configuration.html)
+[^6]: [JsonProtocol.scala](https://raw.githubusercontent.com/apache/spark/v3.5.0/core/src/main/scala/org/apache/spark/util/JsonProtocol.scala)
+[^7]: [DAGScheduler.scala](https://raw.githubusercontent.com/apache/spark/v3.5.0/core/src/main/scala/org/apache/spark/scheduler/DAGScheduler.scala)
+[^8]: [TaskSetManager.scala](https://raw.githubusercontent.com/apache/spark/v3.5.0/core/src/main/scala/org/apache/spark/scheduler/TaskSetManager.scala)

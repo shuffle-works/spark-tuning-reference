@@ -10,6 +10,9 @@ failures spread across different tasks will not cause the job to fail; a particu
 fail this number of attempts continuously. If any attempt succeeds, the failure count for the
 task will be reset"[^1]. A task that fails once and then succeeds on retry resets its counter and
 never counts toward job abandonment: that's a transient retry, and by itself it's harmless.
+Not every failed attempt counts toward the limit, either. Each failure reason carries a
+`countTowardsTaskFailures` flag: `FetchFailed` and `TaskKilled` do not count, and an
+`ExecutorLostFailure` counts only when its `exitCausedByApp` flag is true[^5][^6].
 Whole-job abandonment is a different, layered escalation above that: it only happens once an
 unbroken run of failures on the same task reaches the configured limit (3 retries allowed by
 default, since allowed retries = value − 1), or once higher-level retry budgets above the task
@@ -19,11 +22,12 @@ level are themselves exhausted.
 
 The layers above task-level retries are what turn isolated failures into a failed job. At the
 stage level, `spark.stage.maxConsecutiveAttempts` (default `4`) bounds "the number of consecutive
-stage attempts allowed before a stage is aborted"[^1]. By default,
-`spark.stage.ignoreDecommissionFetchFailure` (`true`, since 3.4.0) excludes fetch failures caused
-by graceful executor decommission from counting toward that limit, so a decommission-triggered
-`FetchFailed` doesn't push a stage toward abortion the way a genuine repeated fetch failure
-would[^1]. On YARN and Kubernetes there's a further application-level ceiling:
+stage attempts allowed before a stage is aborted"[^1]. When
+`spark.stage.ignoreDecommissionFetchFailure` is enabled (added in 3.4.0; the 3.5 reference lists a
+default of `false`[^8]), fetch failures caused by graceful executor decommission do not count
+toward that limit, so a decommission-triggered `FetchFailed` doesn't push a stage toward
+abortion the way a genuine repeated fetch failure would[^1]. On YARN and Kubernetes there's a further
+application-level ceiling:
 `spark.executor.maxNumFailures` (default `numExecutors * 2`, minimum 3, since 3.5.0) is "the
 maximum number of executor failures before failing the application," while
 `spark.executor.failuresValidityInterval` (since 3.5.0) lets failures spaced far enough apart be
@@ -55,10 +59,12 @@ retries covered here.
   single task failing `spark.task.maxFailures` times consecutively, a stage being resubmitted
   until `spark.stage.maxConsecutiveAttempts` is reached and aborted, or (on YARN/Kubernetes)
   cumulative distinct executor failures exceeding `spark.executor.maxNumFailures`[^1] each point
-  at a different underlying problem.
+  at a different underlying problem. The abort message names the budget: "Task N in stage S
+  failed K times, most recent failure: ..." is the task budget[^6], and "has failed the maximum
+  allowable number of times" is the stage budget[^7].
 - If failures are decommission-triggered `FetchFailed`s during a normal scale-down, confirm
-  `spark.stage.ignoreDecommissionFetchFailure` is enabled (default `true` since 3.4.0) so they
-  aren't inflating the stage-abort count[^1].
+  `spark.stage.ignoreDecommissionFetchFailure` is enabled (added in 3.4.0; the 3.5 reference lists
+  a default of `false`[^8]) so they aren't inflating the stage-abort count[^1].
 - On YARN/Kubernetes, if unrelated executor failures spread far apart in time are tripping
   `spark.executor.maxNumFailures`, `spark.executor.failuresValidityInterval` (since 3.5.0) can
   let sufficiently-spaced failures stop accumulating toward the same count[^1].
@@ -79,7 +85,7 @@ spark.task.maxFailures=4
 # Stage level: consecutive stage attempts before the stage is aborted (default 4)
 spark.stage.maxConsecutiveAttempts=4
 
-# Don't count graceful-decommission fetch failures toward the stage-abort limit (default true since Spark 3.4)
+# Don't count graceful-decommission fetch failures toward the stage-abort limit (added in 3.4.0; default false in the 3.5 reference)
 spark.stage.ignoreDecommissionFetchFailure=true
 ```
 
@@ -101,3 +107,7 @@ above what the eventual outcomes justify.
 [^2]: [Spark: Anatomy of Spark Application](https://luminousmen.com/post/spark-anatomy-of-spark-application)
 [^3]: *High Performance Spark, 2nd Edition*, Karau, Polak & Warren, ch. 2
 [^4]: [Monitoring and Instrumentation](https://spark.apache.org/docs/latest/monitoring.html#spark-history-server)
+[^5]: [TaskEndReason.scala](https://raw.githubusercontent.com/apache/spark/v3.5.0/core/src/main/scala/org/apache/spark/TaskEndReason.scala)
+[^6]: [TaskSetManager.scala](https://raw.githubusercontent.com/apache/spark/v3.5.0/core/src/main/scala/org/apache/spark/scheduler/TaskSetManager.scala)
+[^7]: [DAGScheduler.scala](https://raw.githubusercontent.com/apache/spark/v3.5.0/core/src/main/scala/org/apache/spark/scheduler/DAGScheduler.scala)
+[^8]: [Configuration (Spark 3.5.0)](https://spark.apache.org/docs/3.5.0/configuration.html)

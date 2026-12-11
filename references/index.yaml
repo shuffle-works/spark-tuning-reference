@@ -241,6 +241,43 @@ sources:
     min_bytes: 5000
     note: "coalesce/repartition docstrings — coalesce(n) shuffle-promotion condition (shuffle=true, drastic coalesce to 1, increasing partitions always shuffles) and repartition delegating to round-robin. Added 2026-07-10 to close §3.4 Q3/Q4 genuine internals gaps."
 
+  - id: spark-source-task-set-manager
+    type: source
+    url: https://raw.githubusercontent.com/apache/spark/v3.5.0/core/src/main/scala/org/apache/spark/scheduler/TaskSetManager.scala
+    local: references/web/spark-source-task-set-manager.scala
+    fetched: 2026-12-11
+    spark_version: "3.5"
+    version_bucket: "3.5"
+    min_bytes: 5000
+    note: "task-failure accounting: which failures count toward spark.task.maxFailures, and the abort message for an exhausted task budget"
+  - id: spark-source-task-end-reason
+    type: source
+    url: https://raw.githubusercontent.com/apache/spark/v3.5.0/core/src/main/scala/org/apache/spark/TaskEndReason.scala
+    local: references/web/spark-source-task-end-reason.scala
+    fetched: 2026-12-11
+    spark_version: "3.5"
+    version_bucket: "3.5"
+    min_bytes: 3000
+    note: "TaskEndReason subclasses: FetchFailed, ExecutorLostFailure (exitCausedByApp), TaskKilled, with countTowardsTaskFailures"
+  - id: spark-source-dag-scheduler
+    type: source
+    url: https://raw.githubusercontent.com/apache/spark/v3.5.0/core/src/main/scala/org/apache/spark/scheduler/DAGScheduler.scala
+    local: references/web/spark-source-dag-scheduler.scala
+    fetched: 2026-12-11
+    spark_version: "3.5"
+    version_bucket: "3.5"
+    min_bytes: 5000
+    note: "stage-level handling of FetchFailed (map-stage recompute) and the stage abort budget spark.stage.maxConsecutiveAttempts"
+  - id: spark-configuration-3-5
+    type: web
+    url: https://spark.apache.org/docs/3.5.0/configuration.html
+    local: references/web/spark-configuration-3-5.md
+    fetched: 2026-12-11
+    spark_version: "3.5"
+    version_bucket: "3.5"
+    min_bytes: 5000
+    note: "archived 3.5.0 configuration page, for 3.5 defaults (e.g. spark.speculation.*) that the latest page shows with 4.x values"
+
   - id: rdd-nsdi12
     type: paper
     url: https://www.usenix.org/system/files/conference/nsdi12/nsdi12-final138.pdf
