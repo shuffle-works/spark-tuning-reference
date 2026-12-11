@@ -67,9 +67,7 @@ fixes.
   `spark.sql.adaptive.skewJoin.skewedPartitionThresholdInBytes` (default `256 MB`).[^7][^8]
   Before AQE existed, the manual equivalent was salting: adding a prefix to the skewed keys to
   make the same key look different, then adjusting the data distribution accordingly.[^9]
-  Databricks' `/*+ SKEW(...) */` hint lets you name the skewed relation and specific key values
-  directly, so the planner targets just those keys instead of relying on automatic
-  detection.[^10] [Task Skew](#bottleneck-skew) lists the cases AQE skips and the fixes for a single hot key such as NULL.
+  [Task Skew](#bottleneck-skew) lists the cases AQE skips and the fixes for a single hot key such as NULL.
 - **Volume**: When most tasks spill, the fix is more room to work with: more partitions, more
   memory, or both. `repartition(n)` guarantees exactly `n` output partitions via a hash
   shuffle[^11], and since Spark's per-task startup overhead is low (unlike MapReduce's), the
@@ -97,6 +95,8 @@ spark.memory.fraction=0.6
 ```
 
 For the **skew** case (only a few tasks spill), the fix is to break up the hot key, not to add memory: see [Task Skew](#bottleneck-skew).
+
+> **Managed platforms:** On Databricks, a `/*+ SKEW(...) */` hint lets you name the skewed relation and specific key values directly, so the planner targets just those keys instead of relying on automatic detection.[^10]
 
 ## Confidence
 
