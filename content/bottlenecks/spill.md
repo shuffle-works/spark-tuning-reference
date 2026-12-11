@@ -68,7 +68,7 @@ fixes.
 - **Volume**: When most tasks spill, the fix is more room to work with: more partitions, more
   memory, or both. `repartition(n)` guarantees exactly `n` output partitions via a hash
   shuffle[^11], and since Spark's per-task startup overhead is low (unlike MapReduce's), the
-  general bias is to err toward more partitions rather than fewer.[^12]
+  general bias is to err toward more partitions rather than fewer.[^12] With AQE coalescing on, the count to raise is the starting one (`initialPartitionNum`, else `spark.sql.shuffle.partitions`), and the target that coalescing merges toward depends on `parallelismFirst`; see [Partition count under AQE](#aqe).[^7][^8]
   `spark.sql.files.maxPartitionBytes` (default `128 MB`) is the equivalent lever on the input
   side, governing how much file data gets packed into each input partition before a shuffle
   even happens.[^6] On the memory side, execution memory is a fraction of the JVM heap.

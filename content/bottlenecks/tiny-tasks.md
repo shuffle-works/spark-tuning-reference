@@ -61,6 +61,7 @@ mostly idle between task launches[^3].
 - Rule of thumb: reach for `coalesce()` when only the partition count needs to shrink and the
   existing distribution is already reasonably even (e.g. collapsing output files); reach for
   `repartition()` when the distribution itself is the problem.
+- After a shuffle with AQE coalescing on, many tiny tasks start as a `parallelismFirst` question. The default `true` favors parallelism over the advisory size, and the Spark guide recommends `false` on a busy cluster to avoid many small tasks; see [Partition count under AQE](#aqe).[^5]
 
 > **PySpark:** both are one-line calls on a DataFrame: `df.coalesce(100)` for a shuffle-free
 > merge, `df.repartition(200)` for a full reshuffle, or `df.coalesce(100, shuffle=True)` for the
@@ -94,3 +95,4 @@ than a finding.
 [^2]: [How to Tune Your Apache Spark Jobs (Part 2): Cloudera](https://blog.cloudera.com/how-to-tune-your-apache-spark-jobs-part-2/)
 [^3]: [Spark Partitions](https://luminousmen.com/post/spark-partitions)
 [^4]: [SPARK-30602](https://issues.apache.org/jira/browse/SPARK-30602)
+[^5]: [Performance Tuning (Spark SQL, DataFrames and Datasets Guide)](https://spark.apache.org/docs/latest/sql-performance-tuning.html)
