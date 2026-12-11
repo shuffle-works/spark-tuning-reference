@@ -17,6 +17,8 @@ A cross-reference of the Spark and PySpark configuration properties discussed el
 | `spark.memory.storageFraction` | 0.5[^7] |  | A fraction *of* the region sized by `spark.memory.fraction`, not an independent pool; see notes below. |
 | `spark.sql.execution.arrow.pyspark.enabled` | `false`[^8] |  | See PySpark callout below. |
 | `spark.sql.execution.arrow.pyspark.fallback.enabled` | `true` (inherited from the deprecated `arrow.fallback.enabled`)[^8][^5][^4] |  | Falls back to the non-Arrow path automatically if a conversion error occurs, before computation runs[^8]. |
+| `spark.sql.adaptive.autoBroadcastJoinThreshold` | unset: falls back to `spark.sql.autoBroadcastJoinThreshold` (since 3.2.0)[^5] |  | Maximum size in bytes of a table broadcast in a join under AQE; `-1` disables broadcasting. Used only in the adaptive framework[^5]. |
+| `spark.sql.adaptive.nonEmptyPartitionRatioForBroadcastJoin` | `0.2` (since 3.0.0)[^5] |  | Under AQE, a relation whose non-empty partition ratio is below this value is not considered as the build side of a broadcast hash join, whatever its size[^5]. |
 | `spark.eventLog.logBlockUpdates.enabled` | `false` (since 2.3.0)[^4] |  | Logs an event for every block update, which the cache utilization finding needs. Spark warns it increases the event log size considerably[^4]. |
 | `spark.dynamicAllocation.shuffleTracking.enabled` | `true` (since 3.0.0)[^4] |  | Lets dynamic allocation track shuffle files per executor without an external shuffle service. |
 | `spark.dynamicAllocation.shuffleTracking.timeout` | `infinity`[^4] |  | Executors holding shuffle data wait for it to be garbage collected before release, by default; set a finite value if GC isn't keeping up. |

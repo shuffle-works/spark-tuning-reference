@@ -48,6 +48,10 @@ CPU time the executor spent running a task, recorded in `taskMetrics.executorCpu
 
 A synthetic figure, not a raw Spark field: the sum over executors of each executor's cores multiplied by the time it was alive, from `SparkListenerExecutorAdded` to `SparkListenerExecutorRemoved` (or the end of the run). It is the capacity that [utilization](#bottleneck-utilization) measures busy time against.
 
+## Application attempts {#metric-application-attempts}
+
+An application can make several attempts after failures. The Spark history server shows the failed attempts, any ongoing incomplete attempt and the final successful one[^4]. A log from an attempt still in progress is incomplete, so totals read from it cover only what the log recorded so far.
+
 ## Fetch wait time ratio {#metric-fetch-wait-time-ratio}
 
 A synthetic ratio, `fetchWaitTime / taskDuration`, not a raw Spark field: the time a task spent blocked waiting on remote shuffle blocks, relative to its total duration.
@@ -93,3 +97,4 @@ A synthetic field: the timestamp of the first `SparkListenerStageSubmitted` even
 [^1]: [Monitoring and Instrumentation](https://spark.apache.org/docs/latest/monitoring.html#spark-history-server)
 [^2]: [SortShuffleManager.scala](https://raw.githubusercontent.com/apache/spark/v3.5.0/core/src/main/scala/org/apache/spark/shuffle/sort/SortShuffleManager.scala)
 [^3]: [JsonProtocol.scala](https://raw.githubusercontent.com/apache/spark/v3.5.0/core/src/main/scala/org/apache/spark/util/JsonProtocol.scala)
+[^4]: [Monitoring and Instrumentation](https://spark.apache.org/docs/latest/monitoring.html)
