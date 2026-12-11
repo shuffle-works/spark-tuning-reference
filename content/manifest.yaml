@@ -167,7 +167,7 @@ groups:
         anchor: bottleneck-straggler
         title: Stragglers
         assembled_from: research/answers/3.13-bottleneck-reference.md
-        brief: "Detecting and mitigating straggler tasks: the 4x-median-duration rule, distinguishing stragglers from GC pauses or skew, and speculative-execution tuning."
+        brief: "Detecting and mitigating straggler tasks: the median-multiple duration rule, distinguishing stragglers from GC pauses or skew, and speculative-execution tuning."
         keywords: [straggler, speculative-execution]
         detectors: {speculationWaste: 1, straggler: 1}
       - file: content/bottlenecks/retry-waste.md

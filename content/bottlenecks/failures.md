@@ -43,10 +43,17 @@ Spark-level exception[^2]. Losing an executor mid-shuffle can also cascade into 
 if dynamic allocation removes an executor before a shuffle it wrote data for has completed, that
 shuffle output is gone, and downstream tasks reading it fail and force an unnecessary recompute[^3].
 
+An `ExecutorLostFailure` also carries an `exitCausedByApp` flag, which defaults to true. When it is
+false, Spark logs that the executor exited "for a reason unrelated to the task" and does not count
+the failure toward `spark.task.maxFailures`[^6][^7]. A loss that does not count toward the task
+budget points at what removed the executor, not at the work it was running.
+
 ## How to fix it
 
 - Read the `Reason` field before treating all failures the same: an `ExceptionFailure` points at
   application code, and an `ExecutorLostFailure` usually points at memory sizing or infrastructure.
+  For an `ExecutorLostFailure`, also read `exitCausedByApp`: only a loss caused by the application
+  counts toward the task failure limit[^6].
 - For memory-driven `ExecutorLostFailure`s, size `spark.executor.memoryOverhead` (which defaults
   to `max(384 MB, 10% of executor memory)`) to cover PySpark workers and other non-JVM processes in the container: when `spark.executor.pyspark.memory` is unset, that memory comes out of the overhead[^4]. Off-heap memory has its own term, `spark.memory.offHeap.size`, which is added to the container request on top of the overhead[^4].
 - For failures caused by dynamic allocation reclaiming an executor mid-shuffle, make sure a mechanism that preserves shuffle output is active: the external [shuffle service](#shuffle), shuffle tracking, shuffle-block decommissioning, or a reliable-storage shuffle plugin[^3]. Shuffle tracking (`spark.dynamicAllocation.shuffleTracking.enabled`) is documented with a default of `true`, so setting it again changes nothing. Check that nothing has set it to `false`, and otherwise run the external shuffle service[^3][^4].
@@ -83,11 +90,16 @@ stage attempts allowed before the stage is aborted[^4]. Fail, resubmit, and comp
 those attempts and the job stays alive; keep failing until the limit is spent and the job
 aborts.
 
-A `FetchFailed` is the classic trigger. It counts against that stage attempt limit, which is
-why `spark.stage.ignoreDecommissionFetchFailure` (default `true` since 3.4.0) exists: it keeps
-a fetch failure caused by an executor being decommissioned from counting toward
-`spark.stage.maxConsecutiveAttempts`, which by implication means ordinary fetch failures
-otherwise do count toward the abort budget[^4].
+A `FetchFailed` is the classic trigger. It does not count toward the task failure limit[^6].
+Instead the `DAGScheduler` marks the map output whose fetch failed as broken and resubmits the
+stage that computes it, and the failed stage attempt counts toward the stage attempt limit[^9].
+That is why `spark.stage.ignoreDecommissionFetchFailure` (added in 3.4.0; the 3.5 reference lists
+a default of `false`[^8]) exists: when enabled, it keeps a fetch failure caused by an executor
+being decommissioned from counting toward `spark.stage.maxConsecutiveAttempts`[^4].
+
+The abort message tells the two budgets apart. A task that ran out of attempts reports
+"Task N in stage S failed K times, most recent failure: ..."[^7]. A stage that ran out reports
+that it "has failed the maximum allowable number of times"[^9].
 
 Executor exclusion is the other stage-level lever. The `spark.excludeOnFailure.*` family is
 off by default (`spark.excludeOnFailure.enabled` is `false`) and tracks how many tasks must
@@ -122,3 +134,7 @@ distribution before treating the share as a defect.
 [^3]: [Job Scheduling (Apache Spark Documentation)](https://spark.apache.org/docs/latest/job-scheduling.html)
 [^4]: [Spark Configuration (Apache Spark Documentation)](https://spark.apache.org/docs/latest/configuration.html)
 [^5]: [Anatomy of a Spark Application](https://luminousmen.com/post/spark-anatomy-of-spark-application)
+[^6]: [TaskEndReason.scala](https://raw.githubusercontent.com/apache/spark/v3.5.0/core/src/main/scala/org/apache/spark/TaskEndReason.scala)
+[^7]: [TaskSetManager.scala](https://raw.githubusercontent.com/apache/spark/v3.5.0/core/src/main/scala/org/apache/spark/scheduler/TaskSetManager.scala)
+[^8]: [Configuration (Spark 3.5.0)](https://spark.apache.org/docs/3.5.0/configuration.html)
+[^9]: [DAGScheduler.scala](https://raw.githubusercontent.com/apache/spark/v3.5.0/core/src/main/scala/org/apache/spark/scheduler/DAGScheduler.scala)

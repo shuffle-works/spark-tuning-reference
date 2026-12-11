@@ -11,11 +11,11 @@ other executor sits idle waiting for it to catch up.
 
 ## How it's detected
 
-A task counts as a straggler when speculative tasks fired for it, or when more than 5% of the
-tasks in a stage run at least 4× the stage's median task duration; this rule only applies once
-a stage has at least 10 tasks.
+A task counts as a straggler when speculative tasks fired for it, or when a meaningful share of
+the tasks in a stage run several times longer than the stage's median task duration. The rule
+needs enough tasks in a stage to give a stable median, so it stays silent on small stages.
 
-"Duration" here is `executorRunTime`: elapsed wall-clock time, not CPU time, and it already
+A task's `executorRunTime` is elapsed wall-clock time, not CPU time, and it already
 includes any time the task spent blocked fetching shuffle data[^1]. That matters when tracking
 down why a task is slow: a long `executorRunTime` doesn't necessarily mean more compute
 happened. A [garbage-collection pause](#bottleneck-gc) is counted inside it rather than added on top
@@ -24,17 +24,21 @@ remote shuffle block it needs next shows up in `shuffleReadMetrics.fetchWaitTime
 counts genuine blocking time, not blocks being prefetched in the background[^1].
 
 The "speculative tasks fired" half of the rule is Spark's own detector: once
-`spark.speculation.quantile` (default `0.9`) of a stage's tasks finish, Spark compares each
-remaining task's duration against `spark.speculation.multiplier` (default `3`) times the
-median of the tasks that already finished, subject to a `spark.speculation.minTaskRuntime`
-floor (default `100ms`) so short tasks aren't flagged just for being slower than a tiny
-median[^2]. Speculation itself is off by default (`spark.speculation` defaults to `false`), so
-this half of the rule only fires on stages where it's been turned on[^2].
+`spark.speculation.quantile` of a stage's tasks finish, Spark compares each remaining task's
+duration against `spark.speculation.multiplier` times the median of the tasks that already
+finished, subject to a `spark.speculation.minTaskRuntime` floor (default `100ms`) so short tasks
+aren't flagged just for being slower than a tiny median[^2]. The quantile and multiplier
+defaults depend on the release: the Spark 3.5 reference lists `0.75` and `1.5`[^5], and the
+current reference lists `0.9` and `3`[^2]. Speculation itself is off by default
+(`spark.speculation` defaults to `false`), so this half of the rule only fires on stages where
+it's been turned on[^2].
 
 Watch for overlap with [task skew](#bottleneck-skew): an unevenly distributed key sends one
 partition far more data than its peers, and that partition's task will trip this same duration
 threshold even though the underlying cause is data volume, not a slow host or a GC pause.
 Check the skew signals before assuming the latter.
+
+<!-- detector:straggler -->
 
 ## Why it matters
 
@@ -47,11 +51,23 @@ assuming a hardware explanation.
 
 ## How to fix it
 
-- Enable speculative execution: `spark.speculation` is `false` by default, so nothing reruns
-  a slow task automatically until it's turned on[^2].
-- Tune the trigger: `spark.speculation.quantile` (default `0.9`) sets how much of the stage
-  must finish before speculation kicks in, and `spark.speculation.multiplier` (default `3`)
-  sets how many times slower than the median a task must be. For stages with very few tasks,
+- Find the cause before choosing a fix, by comparing the slow task with the other tasks in its
+  stage. More bytes read than its peers points at [task skew](#bottleneck-skew): compare
+  `inputMetrics.bytesRead` for a stage that reads a data source, and
+  `shuffleReadMetrics.remoteBytesRead` plus `localBytesRead` for a stage after a shuffle[^1].
+  A large `jvmGCTime` points at [GC pressure](#bottleneck-gc). A large
+  `shuffleReadMetrics.fetchWaitTime` points at a slow [shuffle](#shuffle) fetch[^1]. Slow tasks
+  concentrated on one host point at a [slow host](#bottleneck-slow-host). A slow task that
+  none of these explains is the case for speculation.
+- Enable speculative execution when the slowness is local to where the task ran:
+  `spark.speculation` is `false` by default, so nothing reruns a slow task automatically until
+  it's turned on[^2]. A speculative copy runs the same task on another executor, so it helps when
+  the problem is a faulty node and the copy lands on a faster one[^6]. A copy has the same input as
+  the original, so it does not help a task that is slow because it has more data.
+- Tune the trigger: `spark.speculation.quantile` (default `0.75` in Spark 3.5, `0.9` in the
+  current reference) sets how much of the stage must finish before speculation kicks in, and
+  `spark.speculation.multiplier` (default `1.5` in Spark 3.5, `3` in the current reference) sets
+  how many times slower than the median a task must be[^5][^2]. For stages with very few tasks,
   `spark.speculation.task.duration.threshold` (available since 3.0.0) gives an absolute-duration
   trigger instead of relying on the median[^2].
 - Since Spark 3.4, `spark.speculation.efficiency.enabled` (default `true`) adds a filter so a
@@ -73,13 +89,13 @@ assuming a hardware explanation.
 > needed: `spark.conf.set("spark.speculation", "true")`, then the quantile/multiplier
 > equivalents the same way.
 
-Speculation config: defaults shown, plus the absolute-duration trigger for small stages:
+Speculation config: example values, plus the absolute-duration trigger for small stages:
 
 ```properties
 # Speculatively relaunch straggler tasks (OFF by default)
 spark.speculation=true
-spark.speculation.quantile=0.9          # default; portion of tasks finished before speculation begins
-spark.speculation.multiplier=3          # default; multiple of median duration that marks a task slow
+spark.speculation.quantile=0.9          # portion of tasks finished before speculation begins (default 0.75 in Spark 3.5, 0.9 in the current reference)
+spark.speculation.multiplier=3          # multiple of median duration that marks a task slow (default 1.5 in Spark 3.5, 3 in the current reference)
 
 # Absolute-duration trigger for stages with very few tasks (since Spark 3.0)
 spark.speculation.task.duration.threshold=10s   # 10s is an example
@@ -91,28 +107,26 @@ Validated.
 
 ## Limitations / false-positive risk
 
-The 4x-median rule flags a slow task, but slow is not the same as broken. The same threshold trips on a skewed key that simply has more data to process, or on a task that spent its time in a GC pause rather than doing extra work, so a flagged task is not automatically a slow host. Small stages make this worse: with only a handful of tasks the median is unstable, and one moderately slow task can look like a straggler against a median computed from too few peers.
+The median-multiple rule flags a slow task, but slow is not the same as broken. The same threshold trips on a skewed key that simply has more data to process, or on a task that spent its time in a GC pause rather than doing extra work, so a flagged task is not automatically a slow host. Small stages make this worse: with only a handful of tasks the median is unstable, and one moderately slow task can look like a straggler against a median computed from too few peers.
 
 ## Speculation waste {#bottleneck-speculation-waste}
 
 <span class="tag">SPEC</span>
 
 A straggler is reported by whichever signal, straggler share or speculative-task count,
-best explains it. Speculation waste is a separate, narrower signal: the executor time
-speculative attempts burned without confirming a genuine straggler, whether the
-speculative copy lost the race to the original attempt or the other way around. Either
-way, the losing attempt's executor time is pure waste.
+best explains it. Speculation waste is a separate, narrower signal: the executor time that
+speculative copies burned without finishing first. When one attempt of a task succeeds, Spark
+kills the other attempts of that task[^7], so a speculative copy that loses the race ends as a
+killed task and its run time produced nothing. An original attempt that a copy beats is
+speculation doing its job, so that time is not counted as waste.
 
 ### How it's detected
 
-| Signal | Fires when |
-|---|---|
-| Wasted speculative attempts in a stage | ≥ 5 |
-| Wasted executor time from those attempts | ≥ 60 seconds |
+The signal is the executor time that losing speculative copies spent in a stage. A stage with
+only a few lost copies, or with little wasted time, is skipped. Severity tracks the estimated
+recoverable time as a share of the app's total runtime, the same model used across this page.
 
-Both conditions have to hold together. Severity tracks the estimated recoverable time as
-a share of the app's total runtime, the same model used across this page: ≥2% is
-critical, ≥0.5% is warning, anything smaller is info.
+<!-- detector:speculationWaste -->
 
 ### Why it matters
 
@@ -135,3 +149,6 @@ finish first) so fewer ordinary slow tasks get speculated in the first place.
 [^2]: [Configuration (Spark)](https://spark.apache.org/docs/latest/configuration.html)
 [^3]: [Optimizing Skew Join (Spark SQL, DataFrames and Datasets Guide)](https://spark.apache.org/docs/latest/sql-performance-tuning.html#optimizing-skew-join)
 [^4]: [SPARK-29544: Optimize Skewed Join at Runtime with New Adaptive Execution](https://issues.apache.org/jira/browse/SPARK-29544)
+[^5]: [Configuration (Spark 3.5.0)](https://spark.apache.org/docs/3.5.0/configuration.html)
+[^6]: *Spark: The Definitive Guide*, Chambers & Zaharia (O'Reilly, 2018), ch. 18
+[^7]: [TaskSetManager.scala](https://raw.githubusercontent.com/apache/spark/v3.5.0/core/src/main/scala/org/apache/spark/scheduler/TaskSetManager.scala)

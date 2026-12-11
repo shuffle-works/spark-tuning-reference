@@ -34,9 +34,10 @@ job that lands work on it.
 
 - Turn on speculative execution (`spark.speculation`, off by default) so Spark relaunches a
   copy of a task that's lagging far behind its peers instead of waiting on the slow host to
-  finish it. A stage only becomes eligible once `spark.speculation.quantile` (default `0.9`) of
-  its tasks have completed, and a task then qualifies once it runs more than
-  `spark.speculation.multiplier` (default `3`) times the median duration, subject to a
+  finish it. A stage only becomes eligible once `spark.speculation.quantile` of
+  its tasks have completed (default `0.75` in Spark 3.5, `0.9` in the current reference), and a
+  task then qualifies once it runs more than `spark.speculation.multiplier` times the median
+  duration (default `1.5` in Spark 3.5, `3` in the current reference)[^6], subject to a
   `spark.speculation.minTaskRuntime` floor (default `100ms`) so short tasks aren't speculated
   purely for looking slow, or, since Spark 3.4, an efficiency check
   (`spark.speculation.efficiency.enabled`, default `true`) that also requires the task's
@@ -46,13 +47,13 @@ job that lands work on it.
   `.rack`, and `.process` overrides, shortens how long Spark waits for a data-local slot
   before falling back to a less-local executor[^3].
 
-Turn on speculation and, if the slow host holds locality, shorten the wait; defaults shown:
+Turn on speculation and, if the slow host holds locality, shorten the wait:
 
 ```properties
 # Relaunch tasks stuck on a slow host (speculation is OFF by default)
 spark.speculation=true
-spark.speculation.quantile=0.9          # default; fraction of tasks done before speculation starts
-spark.speculation.multiplier=3          # default; a task must run > 3x the median to be relaunched
+spark.speculation.quantile=0.9          # fraction of tasks done before speculation starts (default 0.75 in Spark 3.5, 0.9 in the current reference)
+spark.speculation.multiplier=3          # a task must run > 3x the median to be relaunched (default 1.5 in Spark 3.5, 3 in the current reference)
 
 # If the slow host holds data locality, wait less before falling back to another executor
 spark.locality.wait=3s                  # default; lower to fall back sooner
@@ -60,13 +61,16 @@ spark.locality.wait=3s                  # default; lower to fall back sooner
 
 ## Confidence
 
-The core `durationShare` dimension measures host-wide task-duration inflation against the
-cluster median, the signal that separates a genuinely slow machine from
-normal task-time variance. Two secondary dimensions run best-effort and stay experimental. The
-`multiDim` dimension <span class="tag">EXPERIMENTAL</span> folds several per-host signals into
-one score, but that combined heuristic has not been validated. The `storageMemory` dimension
-<span class="tag">EXPERIMENTAL</span> likewise reads host-level memory pressure as a
-contributing factor without validation, so treat both as hints rather than verdicts.
+The core signal compares a host's mean task duration with the median across hosts, and a host
+must also hold a meaningful share of the stage's tasks. Two further shapes run best-effort and
+stay experimental. The `durationShare` shape fires when one host holds most of a stage's tasks
+and so does most of its total task time. It points at data locality or partition assignment
+placing work on one node, not at slow hardware. The `multiDim` shape
+<span class="tag">EXPERIMENTAL</span> picks one executor whose value on a single dimension sits
+far above the median across executors: task time per task, input bytes per task, shuffle bytes
+per task, or storage memory. A high bytes-per-task outlier means that executor's tasks got larger
+partitions, which is [data skew](#bottleneck-skew) and not a slow machine. None of these
+combined heuristics has been validated, so treat each as a hint rather than a verdict.
 
 ## Limitations / false-positive risk
 
@@ -90,9 +94,25 @@ was divided rather than where it ran.
 partition count from `spark.sql.shuffle.partitions`, which sits at a default of 200 whether the
 shuffle moves 20 MB or 500 GB unless you change it[^4]. When that count is small relative to the
 cluster, only a handful of tasks carry the stage while cores sit idle, so it stretches out even
-as better-sized neighbors finish quickly. The first move is to raise its parallelism, aiming for
-at least two or three tasks per CPU core on a data-heavy stage, tuned through
-`spark.default.parallelism` and `spark.sql.shuffle.partitions`[^5]. With AQE coalescing on, `spark.sql.shuffle.partitions` is the starting count (an upper bound) and AQE sets the final count; see [Partition count under AQE](#aqe).[^3]
+as better-sized neighbors finish quickly.
+
+The first move is to raise its parallelism, aiming for
+at least two or three tasks per CPU core on a data-heavy stage[^5]. For a DataFrame or SQL shuffle,
+raise `spark.sql.shuffle.partitions`, which configures "the number of partitions to use when
+shuffling data for joins or aggregations"[^7]. `spark.default.parallelism` is the default
+partition count of RDDs returned by RDD transformations such as `join` and `reduceByKey`[^3], so it
+is not the setting to raise for a DataFrame shuffle.
+
+**With adaptive query execution (AQE), the shuffle partition count is a starting point.** When AQE
+coalescing is on, Spark coalesces contiguous shuffle partitions after the shuffle, and
+`spark.sql.shuffle.partitions` is only the initial count (an upper bound) unless
+`spark.sql.adaptive.coalescePartitions.initialPartitionNum` is set[^7]. AQE sets the final count
+and the size it coalesces toward; see [Partition count under AQE](#aqe).
+
+**A stage that reads files takes its partitions from the input.** With no shuffle in front of it,
+`spark.sql.files.maxPartitionBytes` is "the maximum number of bytes to pack into a single partition
+when reading files"[^6]. Large or uneven input files make few, long tasks, so check the file sizes
+and that setting before raising shuffle parallelism.
 
 **Large data volume per task makes each task run long.** That 200-partition default does not
 scale with input size, so a stage handling hundreds of gigabytes hands each task a large slice:
@@ -117,3 +137,5 @@ so the stage finishes but runs far less efficiently than the rest[^4].
 [^3]: [Configuration (Spark)](https://spark.apache.org/docs/latest/configuration.html)
 [^4]: [Spark Partitions](https://luminousmen.com/post/spark-partitions)
 [^5]: *Spark: The Definitive Guide*, Chambers & Zaharia (O'Reilly, 2018)
+[^6]: [Configuration (Spark 3.5.0)](https://spark.apache.org/docs/3.5.0/configuration.html)
+[^7]: [Performance Tuning (Spark SQL, DataFrames and Datasets Guide)](https://spark.apache.org/docs/latest/sql-performance-tuning.html)
