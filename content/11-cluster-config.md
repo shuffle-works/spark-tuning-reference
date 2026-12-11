@@ -71,7 +71,7 @@ excessive garbage [collection]"[^1].
 On the memory side, an executor or pod that dies with no Spark-level error is a strong
 signal that non-JVM memory outgrew the overhead. Off-heap memory is not the cause by
 itself: with `spark.memory.offHeap.size=1g` on top of an 8G executor with default
-overhead (819MB), Spark requests 8192+819+1024 = 10,035MB[^5]. PySpark workers with
+overhead (819MB), Spark requests 8192+819+1024 = 10,035MB[^3]. PySpark workers with
 `spark.executor.pyspark.memory` unset have no term of their own and share the overhead
 with other non-JVM processes[^3]. When that use passes the overhead, the executor gets
 killed by YARN, or OOMKilled by the Kubernetes kubelet, with no warning from Spark itself[^5].
@@ -98,7 +98,7 @@ point of view: when non-JVM memory, such as PySpark workers with `spark.executor
 unset, outgrows `spark.executor.memoryOverhead`, the executor uses more memory than the
 container/pod was granted, so it gets killed externally (by YARN or the kubelet) with no
 Spark-level diagnostic to point at the real cause[^3][^5]. `spark.memory.offHeap.size` is not
-part of that overhead: Spark adds it to the request as its own term[^5].
+part of that overhead: Spark adds it to the request as its own term[^3].
 
 Dynamic allocation's interaction with shuffle state matters because, before dynamic
 allocation existed, an executor exiting alongside its application meant all its state
