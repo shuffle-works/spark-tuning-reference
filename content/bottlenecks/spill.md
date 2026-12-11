@@ -22,6 +22,11 @@ default is `spark.shuffle.spill.numElementsForceSpillThreshold`.[^3] Whatever th
 resulting spilled bytes are exposed on the task metrics as `memoryBytesSpilled`, visible in the
 Spark UI and event log.[^4]
 
+The Spark UI reports spill as two sizes. Shuffle spill (memory) is the size of the deserialized form of the spilled data in
+memory. Shuffle spill (disk) is the size of the serialized form of that data on disk.[^14] The two rows describe the same data
+in two forms, so they are not expected to match. Cloudera's sizing guide uses the ratio between them as a heuristic for the
+in-memory size of the shuffle data.[^12]
+
 ## How it's detected
 
 A stage is flagged when it spilled in-memory data (`memoryBytesSpilled` above zero) and its
@@ -51,10 +56,10 @@ fixes.
 ## How to fix it
 
 - **Skew**: When only a few tasks spill, the problem is the shape of the data, not the size
-  of the memory pool. `repartition()` is the tool for this: reach for it specifically to fix a
-  lopsided partition distribution or to increase partition count[^5], in contrast to
-  `coalesce()`, which never rebalances skewed data because it just stacks existing partitions
-  together: partitions that were uneven going in are still uneven coming out.[^6] For skewed
+  of the memory pool. Repartitioning by the key does not fix it: every row of a key still lands in
+  one partition, so a hot key stays one oversized partition however many partitions exist.[^15]
+  `coalesce()` does not fix it either, because it just stacks existing partitions together:
+  partitions that were uneven going in are still uneven coming out.[^6] For skewed
   joins, [Adaptive Query Execution](#aqe) can detect and split[^9] oversized partitions automatically: a
   partition counts as skewed once it's larger than
   `spark.sql.adaptive.skewJoin.skewedPartitionFactor` (default `5.0`) times the median
@@ -64,7 +69,7 @@ fixes.
   make the same key look different, then adjusting the data distribution accordingly.[^9]
   Databricks' `/*+ SKEW(...) */` hint lets you name the skewed relation and specific key values
   directly, so the planner targets just those keys instead of relying on automatic
-  detection.[^10]
+  detection.[^10] [Task Skew](#bottleneck-skew) lists the cases AQE skips and the fixes for a single hot key such as NULL.
 - **Volume**: When most tasks spill, the fix is more room to work with: more partitions, more
   memory, or both. `repartition(n)` guarantees exactly `n` output partitions via a hash
   shuffle[^11], and since Spark's per-task startup overhead is low (unlike MapReduce's), the
@@ -76,7 +81,9 @@ fixes.
   `(JVM heap − 300 MiB) × spark.memory.fraction`[^13]. Because each task's slice of that
   region is capped by the `TaskMemoryManager` at between `1/(2n)` and `1/n` of the total,[^1]
   giving executors more memory, or running fewer concurrent tasks on each one, directly raises
-  the ceiling before spill kicks in.
+  the ceiling before spill kicks in. An executor runs at most `spark.executor.cores` tasks at once, which sets `n`.[^12] With a
+  fixed heap, an executor with 8 cores gives each running task between 1/16 and 1/8 of the execution memory, and the same
+  executor with 4 cores gives between 1/8 and 1/4: halving the cores doubles both bounds.[^1]
 
 For the **volume** case, give tasks more room: defaults shown, comments say which way to move:
 
@@ -89,7 +96,7 @@ spark.sql.files.maxPartitionBytes=128m
 spark.memory.fraction=0.6
 ```
 
-For the **skew** case (only a few tasks spill), the fix is `df.repartition(n)`, not more memory: see [Partitioning](#partitioning).
+For the **skew** case (only a few tasks spill), the fix is to break up the hot key, not to add memory: see [Task Skew](#bottleneck-skew).
 
 ## Confidence
 
@@ -107,7 +114,6 @@ Some spill is normal. A large aggregation or join can spill by design once its w
 [^2]: *Learning Spark, 2nd Edition*, Damji, Wenig, Das, Lee, ch. 7
 [^3]: [SQLConf.scala](https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/catalyst/src/main/scala/org/apache/spark/sql/internal/SQLConf.scala)
 [^4]: [Monitoring and Instrumentation](https://spark.apache.org/docs/latest/monitoring.html#spark-history-server)
-[^5]: *Spark: The Definitive Guide*, Chambers & Zaharia, ch. 19
 [^6]: [Spark Partitions](https://luminousmen.com/post/spark-partitions)
 [^7]: [Configuration (Spark)](https://spark.apache.org/docs/latest/configuration.html)
 [^8]: [Performance Tuning (Spark SQL, DataFrames and Datasets Guide)](https://spark.apache.org/docs/latest/sql-performance-tuning.html)
@@ -116,3 +122,5 @@ Some spill is normal. A large aggregation or join can spill by design once its w
 [^11]: [RDD.scala](https://raw.githubusercontent.com/apache/spark/v3.5.0/core/src/main/scala/org/apache/spark/rdd/RDD.scala)
 [^12]: [How to Tune Your Apache Spark Jobs (Part 2): Cloudera Engineering Blog](https://blog.cloudera.com/how-to-tune-your-apache-spark-jobs-part-2/)
 [^13]: [Spark Tuning Guide](https://spark.apache.org/docs/latest/tuning.html)
+[^14]: [Web UI (Spark)](https://spark.apache.org/docs/latest/web-ui.html)
+[^15]: [Data skew in Apache Spark: how to see it, and nine ways to fix it](https://rangareddy.github.io/ApacheSparkDataSkew/)

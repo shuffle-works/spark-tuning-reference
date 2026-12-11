@@ -44,7 +44,8 @@ in the first place[^1].
 - Before AQE existed, the only options were manual, and each carries real limitations, which
   is exactly the gap AQE's skew handling was built to close[^1]: salt the join key, over-size
   `spark.sql.shuffle.partitions`, or push the [broadcast-join threshold](#bottleneck-broadcast-sizing) up so the join goes
-  broadcast instead of sort-merge.
+  broadcast instead of sort-merge. Over-sizing the partition count helps only when keys are spread evenly: it does nothing
+  for one hot key[^8].
 - To salt by hand: add a random suffix to the join key on both sides, exploding the smaller
   side into one row per salt value so every salted variant of the key still finds a match, then
   join on the combined (key, salt) pair[^3].
@@ -74,6 +75,34 @@ salted_small = small.withColumn(
 )
 joined = salted_big.join(salted_small, ["key", "salt"]).drop("salt")
 ```
+
+## When AQE does not split a skewed partition
+
+The skew-join rule is narrower than its config switch suggests. It leaves a skewed stage alone in these cases:
+
+- **The stage is not a join.** The rule rewrites joins only, so a skewed aggregation gets no automatic split[^10].
+- **The join has another shape.** Only sort-merge joins and shuffled hash joins match, and only when a shuffle stage is the direct input of the join (under a sort, for sort-merge). An operator between the join and its shuffle stops the match[^10].
+- **The shuffle is one you wrote.** Only a shuffle that Spark added itself to satisfy the join qualifies. A join fed by your own `repartition` or `rebalance` is skipped[^10][^11].
+- **The join type forbids splitting that side.** The left side can split for inner, cross, left semi, left anti and left outer joins. The right side can split for inner, cross and right outer joins. A full outer join splits neither side[^10].
+- **Splitting would add a shuffle.** Spark keeps the original plan unless `spark.sql.adaptive.forceOptimizeSkewedJoin` is `true`. One join that needs an extra shuffle makes it drop the optimization for every skewed join in the query[^10].
+- **The partition cannot be cut.** A split follows map outputs, so a partition fed by a single map task has nothing to divide, and a missing map output also blocks the split[^12].
+
+To confirm that a split happened, read the final plan: the join shows `skew=true` and the shuffle read shows a skewed read. AQE being enabled does not show it[^8].
+
+What to do instead depends on what the stage shuffles. For a join, broadcast the small side or isolate the hot keys and join them on their own path[^8]. When a join feeds an aggregation, aggregate before the join if the query allows it: the hot key collapses to one row, so the join input shrinks[^8]. When the skewed stage is an aggregation with no join, aggregate in two steps on the key plus a salt, then combine the partial results by the key alone[^8].
+
+## One hot key (NULL or a constant)
+
+When one key holds most of a shuffle, no partition count fixes it. A shuffle sends every row of a key to the same partition, so a hot key stays one oversized partition and one task does its work, whatever the cluster size[^9]. Raising `spark.sql.shuffle.partitions` is the right fix for partition skew, where keys are spread evenly, and it does nothing for key skew[^8]. Repartitioning by the key column has the same limit: the hot key hashes to one partition however many exist, and the extra partitions only split keys that were never the problem[^8]. The AQE skew split works differently: it cuts a partition by ranges of map outputs, not by key, so in an eligible join it can spread a hot key over several tasks[^10]. It covers joins only, and it cannot divide a partition that one map task wrote alone[^10][^12].
+
+NULL is the common case. A NULL never equals anything in an equi-join, so NULL rows match nothing, but they still hash to one partition[^9][^13]. The fix depends on the join:
+
+- **Inner join:** filter the NULL rows out before the shuffle, because the join discards them anyway[^9].
+- **Outer join:** pull the NULL rows out, give them their unmatched columns directly and union them back after the join[^9].
+- **Null-safe equality (`<=>`):** NULL values can match, so those rows must stay together on both sides and cannot be spread as unmatched rows[^13][^14].
+- **Manual salting:** keep NULL rows out of the salted join, because they match nothing whatever salt they carry. Use the same salt range on both sides: a salt that has no counterpart silently drops rows from an inner join[^9].
+
+Other hot keys have four fixes. In an eligible join, let AQE split the oversized partition, as described above[^8][^9]. Broadcast the small side when it fits, which removes the shuffle and with it the skew[^8]. Isolate the hot key: join the rest of the table the normal way, broadcast-join the hot rows and union the two results[^9]. If the hot key is a placeholder that never matches anything on the other side, drop those rows before the join[^8].
 
 ## Confidence
 
@@ -129,3 +158,10 @@ stage can actually use. Three shapes are worth noticing:
 [^5]: [How to Tune Your Apache Spark Jobs (Part 2)](https://blog.cloudera.com/how-to-tune-your-apache-spark-jobs-part-2/)
 [^6]: [Tuning - Spark](https://spark.apache.org/docs/latest/tuning.html)
 [^7]: [Spark Partitions](https://luminousmen.com/post/spark-partitions)
+[^8]: [Data skew in Apache Spark: how to see it, and nine ways to fix it](https://rangareddy.github.io/ApacheSparkDataSkew/)
+[^9]: [Spark Data Skew: Causes, Salting Joins and Skewed Join Fixes](https://datadriven.io/spark-data-skew)
+[^10]: [OptimizeSkewedJoin.scala (Spark 3.5.0 source)](https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/core/src/main/scala/org/apache/spark/sql/execution/adaptive/OptimizeSkewedJoin.scala)
+[^11]: [ShuffleExchangeExec.scala (Spark 3.5.0 source)](https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/core/src/main/scala/org/apache/spark/sql/execution/exchange/ShuffleExchangeExec.scala)
+[^12]: [ShufflePartitionsUtil.scala (Spark 3.5.0 source)](https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/core/src/main/scala/org/apache/spark/sql/execution/adaptive/ShufflePartitionsUtil.scala)
+[^13]: [SPARK-56903: Spread NULL outer join keys across shuffle partitions](https://issues.apache.org/jira/browse/SPARK-56903)
+[^14]: [NULL Semantics (Spark SQL Reference)](https://spark.apache.org/docs/latest/sql-ref-null-semantics.html)

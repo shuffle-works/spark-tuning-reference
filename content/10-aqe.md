@@ -64,7 +64,9 @@ What you're looking for in that adaptive plan are the specific runtime rewrites 
   smaller splits reading disjoint ranges of upstream map outputs, create N separate tasks each
   joining its slice of B's partition 0 against A's corresponding partition 0, then union the N
   results. That trades reading A's partition 0 N times against eliminating a straggler
-  task.[^7]
+  task.[^7] The rule covers only sort-merge and shuffled hash joins whose shuffle Spark added itself, splits only the
+  sides the join type allows, and keeps the original plan when a split would add a shuffle[^13]. [Task Skew](#bottleneck-skew)
+  lists each case and what to do instead.
 - **Join strategy promotion.** When a join side's runtime-materialized size falls under the
   adaptive broadcast threshold, AQE converts a planned sort-merge join to a broadcast hash
   join. It reuses the shuffle output already written rather than re-materializing the build
@@ -173,3 +175,4 @@ files from unsorted/unhashed writers per partition.[^4]
 [^10]: [Explaining the Mechanics of Spark Caching](https://luminousmen.com/post/explaining-the-mechanics-of-spark-caching)
 [^11]: [Adaptive query execution (Databricks)](https://docs.databricks.com/aws/en/optimizations/aqe)
 [^12]: [Optimize Spark performance (Amazon EMR)](https://docs.aws.amazon.com/emr/latest/ReleaseGuide/emr-spark-performance.html)
+[^13]: [OptimizeSkewedJoin.scala (Spark 3.5.0 source)](https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/core/src/main/scala/org/apache/spark/sql/execution/adaptive/OptimizeSkewedJoin.scala)
