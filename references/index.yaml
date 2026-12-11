@@ -879,14 +879,6 @@ sources:
     version_bucket: "3.5"
     min_bytes: 5000
     note: "createSkewPartitionSpecs: a skewed partition splits by ranges of map outputs, and returns None when it cannot split"
-  - id: spark-source-coalesce-shuffle-partitions
-    type: source
-    url: https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/core/src/main/scala/org/apache/spark/sql/execution/adaptive/CoalesceShufflePartitions.scala
-    local: references/web/spark-source-coalesce-shuffle-partitions.scala
-    fetched: 2026-12-11
-    spark_version: "3.5"
-    version_bucket: "3.5"
-    min_bytes: 5000
   - id: spark-source-shuffle-exchange
     type: source
     url: https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/core/src/main/scala/org/apache/spark/sql/execution/exchange/ShuffleExchangeExec.scala
