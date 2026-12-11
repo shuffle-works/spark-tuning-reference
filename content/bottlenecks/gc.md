@@ -16,23 +16,20 @@ pauses and overstate how long the task actually ran.[^1]
 ## How it's detected
 
 Because `jvmGCTime` sits inside `executorRunTime` rather than alongside it, the ratio between
-the two gives a bounded read on how much of a task's wall-clock time went to garbage collection.
-Both directions below apply once a stage's `executorRunTime` reaches 10 seconds, a floor that
-keeps short stages from reading as noise:
+the two (gcPct = jvmGCTime / executorRunTime) gives a bounded read on how much of a task's
+wall-clock time went to garbage collection. The detector reads it in two opposite directions: a
+high gcPct marks time lost to collection, and a low one is a cost signal. Both directions skip
+short stages, so they do not read as noise.
 
-| Signal (gcPct = jvmGCTime / executorRunTime) | Fires when |
-|---|---|
-| High GC | > 10% |
-| Low GC (cost signal) | < 5% |
-
-A stage lands in at most one of these two opposite-direction bands at a time. Severity for
-both tracks the estimated recoverable time as a share of the app's total runtime: ≥2% is
-critical, ≥0.5% is warning, anything smaller is info. Low GC signals a possible memory
+A stage lands in at most one of the two directions at a time. Severity for both tracks the
+estimated recoverable time as a share of the app's total runtime. Low GC signals a possible memory
 over-provisioning cost rather than time lost to garbage collection.
+
+<!-- detector:gc -->
 
 ## Why it matters
 
-As gcPct climbs past these thresholds, a growing share of every task's wall-clock time is
+As gcPct climbs, a growing share of every task's wall-clock time is
 consumed by garbage collection instead of actual computation, so the executor's useful
 throughput drops even while it appears busy. Two causes show up repeatedly: oversized
 executors, and an on-heap memory split pushed too far toward execution/storage.
@@ -85,10 +82,9 @@ spark.executor.extraJavaOptions=-XX:+UseG1GC -XX:G1HeapRegionSize=16m   # 16m is
 
 ## Confidence
 
-The warning and critical thresholds on gcPct are validated: they read a bounded ratio of
-`jvmGCTime` to `executorRunTime`, both first-class per-task metrics Spark records directly,[^1]
-and crossing 10% or 20% marks a real, measurable share of wall-clock time lost to garbage
-collection.
+The high-GC signal reads a bounded ratio of `jvmGCTime` to `executorRunTime`, both first-class
+per-task metrics Spark records directly,[^1] so a high gcPct marks a real, measurable share of
+wall-clock time lost to garbage collection.
 
 <span class="tag">EXPERIMENTAL</span> A separate signal treats suspiciously *low* GC time as a
 possible cost-model or noise-floor indicator, and that one is an unsourced heuristic with no

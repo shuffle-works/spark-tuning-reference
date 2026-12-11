@@ -173,14 +173,13 @@ provisioning and JVM startup cost repeatedly instead of running tasks.
 
 An executor counts as short-lived when its lifetime, from its `ExecutorAdded` event to
 either its `ExecutorRemoved` event or the end of the run if it was never removed, is
-under 2 minutes. This is evaluated once a run has added at least 5 executors, a floor
-that keeps a two- or three-executor job from registering on ordinary scale-down.
+short. The check runs once a run has added enough executors that a two- or three-executor
+job does not register on ordinary scale-down. The signal is the share of added executors
+that are short-lived, and a larger share raises the level from warning to critical.
 
-| Signal | Warning | Critical |
-|---|---|---|
-| Share of added executors that are short-lived (< 2 min lifetime) | > 30% | > 60% |
+<!-- detector:autoscalingChurn -->
 
-The 2-minute lifetime cutoff and the 30%/60% split are unvalidated heuristics rather than
+The lifetime cutoff and the share bands are unvalidated heuristics rather than
 figures published in Spark's own documentation or benchmarks, so treat a finding here as
 a prompt to look at the executor timeline rather than a calibrated verdict.
 

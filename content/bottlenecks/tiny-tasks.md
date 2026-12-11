@@ -32,6 +32,8 @@ consistently the ones with small block sizes[^4]. A high task count paired with 
 task duration, and/or very small shuffle block sizes on the read side, are the signals to look
 for.
 
+<!-- detector:tinyTask -->
+
 ## Why it matters
 
 Tiny tasks waste cluster capacity even though no single task is a straggler the way

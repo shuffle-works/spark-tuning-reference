@@ -10,11 +10,9 @@ Executor utilization measures how much of the cluster's allocated core-time a jo
 
 The signal is the ratio of busy executor core-time to the core-time available over the run: peak concurrent cores multiplied by the app's duration.
 
-| Signal | Fires when |
-|---|---|
-| busy core-time / available core-time | < 60% |
+A low ratio raises the finding. The severity follows the generated table at the marker.
 
-A finding here always reports at the info level.
+<!-- detector:utilization -->
 
 ## Why it matters
 
@@ -58,11 +56,11 @@ holds.
 The share of tasks that ran RACK_LOCAL or ANY, out of every task with a recorded locality
 level, is the non-local task share. NO_PREF tasks stay in the denominator only, since
 shuffle-read stages legitimately report that level without it indicating a placement
-problem. This applies once a run has logged at least 50 total tasks.
+problem. This applies only once a run has logged enough tasks for the share to mean something. The
+severity also depends on the modeled cost of fetching the non-local data, as the generated table
+at the marker shows.
 
-| Signal | Warning | Critical |
-|---|---|---|
-| Non-local task share | ≥ 15% | ≥ 35% |
+<!-- detector:coreLocality -->
 
 ### Why it matters
 
@@ -89,15 +87,17 @@ When the same DataFrame, RDD, or input is scanned more than once, low utilizatio
 
 ### How it's detected
 
-An input relation that recurs across at least 2 SQL executions in one run is flagged by
-its scan format and path identity. A join or union subtree that recurs across at least 2
-executions is matched by operator name, metric names, and its join or filter condition
+An input relation that recurs across more than one SQL execution in one run is flagged by
+its scan format and path identity. A join or union subtree that recurs across more than one
+execution is matched by operator name, metric names, and its join or filter condition
 normalized to strip per-analysis ids and canonicalize commutative operand order, while
 columns and literal values are kept intact: two executions of the exact same join or
 filter still match even when Spark's internal ids differ between runs, but a genuinely
 different filter or join value does not. A qualifying join or union subtree is reported
 as one finding covering everything beneath it. Every finding here reports at the info
 level.
+
+<!-- detector:cachingOpportunity -->
 
 <img class="light-only" src="../diagrams/duplicate-plan-subtree.svg" alt="How two branches that repeat the same scan and operators each recompute it, until a shared cached or reused node lets both read one materialized result.">
 <img class="dark-only" src="../diagrams/duplicate-plan-subtree.dark.svg" alt="How two branches that repeat the same scan and operators each recompute it, until a shared cached or reused node lets both read one materialized result.">

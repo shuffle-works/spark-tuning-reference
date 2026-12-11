@@ -24,12 +24,16 @@ Spark UI and event log.[^4]
 
 ## How it's detected
 
-Detection: any `memoryBytesSpilled > 0` → Warning. The classification is the actionable
-signal.
+A stage is flagged when it spilled in-memory data (`memoryBytesSpilled` above zero) and its
+runtime is a meaningful share of the app's total runtime. The runtime floor keeps spills on
+negligible stages from surfacing. Severity tracks the estimated recoverable time as a share of
+the app's total runtime. The classification is the actionable signal.
 
-Spill classification:
-- `skew`: ≥ 80% of tasks have zero spill; fix: address [task skew](#bottleneck-skew), not memory.
-- `volume`: < 20% of tasks have zero spill; fix: more partitions or more memory.
+<!-- detector:spill -->
+
+Spill classification reads the share of the stage's tasks that spilled nothing:
+- `skew`: most tasks have zero spill; fix: address [task skew](#bottleneck-skew), not memory.
+- `volume`: few tasks have zero spill; fix: more partitions or more memory.
 - `unclassified`: neither condition; treat as volume.
 
 <img class="light-only" src="../diagrams/spill-classification.svg" alt="How a nonzero memoryBytesSpilled is classified as skew, volume, or unclassified from the share of tasks with zero spill, and the fix each classification points to.">
@@ -89,11 +93,11 @@ For the **skew** case (only a few tasks spill), the fix is `df.repartition(n)`, 
 
 ## Confidence
 
-The core detection (any `memoryBytesSpilled > 0`) and the skew-vs-volume classification are validated: both the skew branch (most tasks spill nothing, so the shape of the data is the problem) and the volume branch (nearly every task spills, so the pool is too small) map to a well-understood fix, and neither needs further validation. <span class="tag">EXPERIMENTAL</span> When a spill matches neither shape, it falls back to a low-confidence unclassified finding that still requires validation, because there is no confirmed cause to act on; the page defaults it to the volume remedy, but that is a guess, not a diagnosis.
+The core detection (a stage that spilled in-memory data) and the skew-vs-volume classification rest on well-understood mechanics: both the skew branch (most tasks spill nothing, so the shape of the data is the problem) and the volume branch (nearly every task spills, so the pool is too small) map to a well-understood fix, and neither needs further validation. <span class="tag">EXPERIMENTAL</span> When a spill matches neither shape, it falls back to a low-confidence unclassified finding that still requires validation, because there is no confirmed cause to act on; the page defaults it to the volume remedy, but that is a guess, not a diagnosis.
 
 ## Limitations / false-positive risk
 
-Some spill is normal. A large aggregation or join can spill by design once its working set outgrows execution memory, and a small spill on a healthy stage rarely repays the effort of chasing it. The raw `memoryBytesSpilled > 0` trigger fires on both the actionable and the routine cases, so treat a small spill as informational until the skew-vs-volume split says otherwise.
+Some spill is normal. A large aggregation or join can spill by design once its working set outgrows execution memory, and a small spill on a healthy stage rarely repays the effort of chasing it. The spill trigger fires on both the actionable and the routine cases, so treat a small spill as informational until the skew-vs-volume split says otherwise.
 
 ## Related
 

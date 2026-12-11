@@ -1,6 +1,6 @@
 # Small Files
 
-<span class="tag">SMALLFILES</span>
+<span class="tag">PLAN</span>
 
 ## What it is
 
@@ -26,10 +26,10 @@ Each SQL plan node carries file-count and file-size metrics Spark reports direct
 files`/`written output` on the write side. A node reads as a small-files problem once
 its file count on a given side is high and the resulting average file size is small.
 
-| Signal (per plan node, checked separately for read and write) | Fires when |
-|---|---|
-| File count | > 100 |
-| Average file size (bytes ÷ file count) | < 3 MB |
+The check runs per plan node, separately for the read side and the write side. The average file
+size is the byte total divided by the file count.
+
+<!-- detector:smallFiles -->
 
 Both conditions have to hold together, so a node with thousands of files that are each
 big enough, or a handful of genuinely tiny ones, doesn't register. The signal comes
