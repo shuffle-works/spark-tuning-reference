@@ -75,8 +75,9 @@ an inner join.[^4]
 For `overBroadcast`, keep the large side out of the broadcast path, and find out what forced it.
 A `BROADCAST` hint is honored even when the statistics put the table above the threshold, so
 lowering the threshold changes nothing for a hinted join. Remove the hint instead.[^2] With no
-hint, the table was admitted by the threshold, so lower the threshold, and let Spark fall back to a
-shuffle join.
+hint, lower the key that governs the decision: `spark.sql.adaptive.autoBroadcastJoinThreshold` for
+a runtime conversion when it is set, otherwise `spark.sql.autoBroadcastJoinThreshold`. Spark then
+falls back to a shuffle join.[^2]
 
 ## Confidence
 
