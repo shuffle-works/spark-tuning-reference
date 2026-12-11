@@ -7,7 +7,7 @@ content/03-memory-model.md:
 content/04-partitioning.md:
   generated_from_hash: b9d9294d52a51d1fa977e0545535d10dcb176a2319a8c72288d57647afb5902f
 content/05-joins.md:
-  generated_from_hash: e95ce53b1b269171173d56946af4d1a2fc54eed548a7b1513899bf0328915048
+  generated_from_hash: 0c79efd64fd9b0fa2c284e889b097e7f2ba73f83be6d9a941052875f21fbb438
 content/06-shuffle.md:
   generated_from_hash: bc70599079a52f1f767697b16aa8fd243f137e305c97a04fa1c957ed0349c686
 content/07-data-formats.md:

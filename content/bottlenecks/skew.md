@@ -93,7 +93,7 @@ What to do instead depends on what the stage shuffles. For a join, broadcast the
 
 ## One hot key (NULL or a constant)
 
-When one key holds most of a shuffle, no partition count fixes it. A shuffle sends every row of a key to the same partition, so a hot key stays one oversized partition and one task does its work, whatever the cluster size[^9]. Raising `spark.sql.shuffle.partitions` is the right fix for partition skew, where keys are spread evenly, and it does nothing for key skew[^8]. Repartitioning by the key column has the same limit: the hot key hashes to one partition however many exist, and the extra partitions only split keys that were never the problem[^8].
+When one key holds most of a shuffle, no partition count fixes it. A shuffle sends every row of a key to the same partition, so a hot key stays one oversized partition and one task does its work, whatever the cluster size[^9]. Raising `spark.sql.shuffle.partitions` is the right fix for partition skew, where keys are spread evenly, and it does nothing for key skew[^8]. Repartitioning by the key column has the same limit: the hot key hashes to one partition however many exist, and the extra partitions only split keys that were never the problem[^8]. The AQE skew split works differently: it cuts a partition by ranges of map outputs, not by key, so in an eligible join it can spread a hot key over several tasks[^10]. It covers joins only, and it cannot divide a partition that one map task wrote alone[^10][^12].
 
 NULL is the common case. A NULL never equals anything in an equi-join, so NULL rows match nothing, but they still hash to one partition[^9][^13]. The fix depends on the join:
 
@@ -102,7 +102,7 @@ NULL is the common case. A NULL never equals anything in an equi-join, so NULL r
 - **Null-safe equality (`<=>`):** NULL values can match, so those rows must stay together on both sides and cannot be spread as unmatched rows[^13][^14].
 - **Manual salting:** keep NULL rows out of the salted join, because they match nothing whatever salt they carry. Use the same salt range on both sides: a salt that has no counterpart silently drops rows from an inner join[^9].
 
-Other hot keys have three fixes. Broadcast the small side when it fits, which removes the shuffle and with it the skew[^8]. Isolate the hot key: join the rest of the table the normal way, broadcast-join the hot rows and union the two results[^9]. If the hot key is a placeholder that never matches anything on the other side, drop those rows before the join[^8].
+Other hot keys have four fixes. In an eligible join, let AQE split the oversized partition, as described above[^8][^9]. Broadcast the small side when it fits, which removes the shuffle and with it the skew[^8]. Isolate the hot key: join the rest of the table the normal way, broadcast-join the hot rows and union the two results[^9]. If the hot key is a placeholder that never matches anything on the other side, drop those rows before the join[^8].
 
 ## Confidence
 
