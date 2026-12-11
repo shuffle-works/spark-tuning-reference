@@ -130,8 +130,8 @@ let runtime coalescing combine adjacent small partitions instead[^11].
 
 **Partitions too small (low parallelism payoff).** `spark.sql.adaptive.coalescePartitions.enabled`
 (default `true`) merges contiguous shuffle partitions up to a target size so a stage does not end up
-with many tiny tasks[^12]. The target is `spark.sql.adaptive.advisoryPartitionSizeInBytes`, the
-advisory shuffle-partition size AQE steers toward during adaptive optimization, default `64 MB`[^12].
+with many tiny tasks[^12]. With `parallelismFirst` set to `false`, the target is `spark.sql.adaptive.advisoryPartitionSizeInBytes`, the
+advisory shuffle-partition size AQE steers toward during adaptive optimization, default `64 MB`[^12]. With the default `true`, Spark derives a smaller target from the cluster's default parallelism and enforces only the `minPartitionSize` floor (default 1 MB); see [Partition count under AQE](#aqe).[^12][^13]
 
 **Partitions too big or skewed.** `spark.sql.adaptive.skewJoin.enabled` (default `true`) handles
 skew in shuffled joins by splitting the oversized partitions and replicating the matching side where
@@ -142,8 +142,8 @@ Once it qualifies, the partition is split back down toward the advisory size.
 
 So the two knobs divide the labor: `spark.sql.shuffle.partitions` lays down the coarse initial grid,
 and `advisoryPartitionSizeInBytes` (64 MB) is the size AQE aims each partition at from both
-directions. Partitions below it get coalesced; skewed partitions past the 256 MB / 5.0-factor bar get
-split toward it.
+directions. Partitions below it get coalesced when `parallelismFirst` is `false`; skewed partitions past the 256 MB / 5.0-factor bar get
+split toward it.[^12]
 
 This signal does not flag low parallelism that starts at the source. It counts shuffle read spread across few tasks, and a single-task JDBC or connector read has no shuffle read to count. A JDBC table read runs as a single task by default[^15]. That is a separate cause with its own fix, the reader's partitioning options, covered in [Partitioning](#partitioning).
 
