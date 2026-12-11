@@ -100,7 +100,7 @@ For the **skew** case (only a few tasks spill), the fix is to break up the hot k
 
 ## Confidence
 
-The core detection (a stage that spilled in-memory data) and the skew-vs-volume classification rests on well-understood mechanics. The skew-vs-volume classification is a heuristic read of how spill is spread across tasks: confirm it against the stage's task metrics before acting on it. <span class="tag">EXPERIMENTAL</span> When a spill matches neither shape, it falls back to a low-confidence unclassified finding that still requires validation, because there is no confirmed cause to act on; the page defaults it to the volume remedy, but that is a guess, not a diagnosis.
+The core detection (a stage that spilled in-memory data) rests on well-understood mechanics. The skew-vs-volume classification is a heuristic read of how spill is spread across tasks: confirm it against the stage's task metrics before acting on it. <span class="tag">EXPERIMENTAL</span> When a spill matches neither shape, it falls back to a low-confidence unclassified finding that still requires validation, because there is no confirmed cause to act on; the page defaults it to the volume remedy, but that is a guess, not a diagnosis.
 
 ## Limitations / false-positive risk
 

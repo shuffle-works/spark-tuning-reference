@@ -25,7 +25,7 @@ A cross-reference of the Spark and PySpark configuration properties discussed el
 | `spark.shuffle.service.enabled` |  |  | External shuffle service; see `#config-shuffle-service` below. |
 | `spark.dynamicAllocation.minExecutors` / `maxExecutors` | `0` / `infinity`[^4] |  | Autoscale bounds; see `#config-autoscale-bounds` below. |
 | `spark.serializer` | `org.apache.spark.serializer.JavaSerializer`[^4] | `KryoSerializer` | See `#config-serializer` below. |
-| `spark.executor.memoryOverhead` | greater of 10% of executor memory or 384MB[^7] |  | Off-heap overhead; see `#config-memory-overhead` below. |
+| `spark.executor.memoryOverhead` | greater of 10% of executor memory or 384MB[^7] |  | Non-heap (native) overhead, separate from `spark.memory.offHeap.size`[^4]; see `#config-memory-overhead` below. |
 
 ### Shuffle partitions and AQE coalescing
 
