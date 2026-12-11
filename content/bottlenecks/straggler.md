@@ -52,7 +52,9 @@ assuming a hardware explanation.
 ## How to fix it
 
 - Find the cause before choosing a fix, by comparing the slow task with the other tasks in its
-  stage. More bytes read than its peers (`inputMetrics.bytesRead`) points at [task skew](#bottleneck-skew).
+  stage. More bytes read than its peers points at [task skew](#bottleneck-skew): compare
+  `inputMetrics.bytesRead` for a stage that reads a data source, and
+  `shuffleReadMetrics.remoteBytesRead` plus `localBytesRead` for a stage after a shuffle[^1].
   A large `jvmGCTime` points at [GC pressure](#bottleneck-gc). A large
   `shuffleReadMetrics.fetchWaitTime` points at a slow [shuffle](#shuffle) fetch[^1]. Slow tasks
   concentrated on one host point at a [slow host](#bottleneck-slow-host). A slow task that
