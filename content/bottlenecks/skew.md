@@ -49,9 +49,8 @@ in the first place[^1].
 - To salt by hand: add a random suffix to the join key on both sides, exploding the smaller
   side into one row per salt value so every salted variant of the key still finds a match, then
   join on the combined (key, salt) pair[^3].
-- On Databricks, a `SKEW` hint can name the skewed relation and column (and, optionally, the
-  exact skewed values) directly, letting the planner build a skew-aware plan without hand-rolled
-  salting[^4].
+
+> **Managed platforms:** On Databricks, a `SKEW` hint can name the skewed relation and column (and, optionally, the exact skewed values) directly, letting the planner build a skew-aware plan without hand-rolled salting.[^4]
 
 > **PySpark:** salting is plain DataFrame code, no special API, just
 > `withColumn("salt", (fn.rand() * n).cast("int"))` on the larger side and an `explode` over
