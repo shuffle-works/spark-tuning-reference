@@ -42,7 +42,7 @@ Elapsed time the executor spent running a task, recorded in `taskMetrics.executo
 
 ## Executor CPU time {#metric-executor-cpu-time}
 
-CPU time the executor spent running a task, recorded in `taskMetrics.executorCpuTime`. It is the CPU counterpart of `executorRunTime`, which is elapsed time: both descriptions in Spark's monitoring documentation add that the figure includes time fetching shuffle data[^1]. Comparing the two shows how much of a task's elapsed time went to CPU work.
+CPU time the executor spent running a task, recorded in `taskMetrics.executorCpuTime` and expressed in nanoseconds, while `executorRunTime` is in milliseconds[^1]. It is the CPU counterpart of `executorRunTime`, which is elapsed time: both descriptions in Spark's monitoring documentation add that the figure includes time fetching shuffle data[^1]. Comparing the two shows how much of a task's elapsed time went to CPU work.
 
 ## Allocated core-hours {#metric-allocated-core-hours}
 

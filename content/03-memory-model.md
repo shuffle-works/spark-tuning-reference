@@ -64,11 +64,11 @@ When enabling off-heap memory, always pair `spark.memory.offHeap.enabled=true` w
 
 <span class="tag">CSTOR</span>
 
-Spark's event log carries no block-access or hit-rate events, so cache utilization is read
-from block-update events instead: how much of a persisted RDD is actually resident where it
+Spark's event log carries no block-access or hit-rate events, so, in logs from Spark 2.3 on,
+cache utilization is read from block-update events instead: how much of a persisted RDD is actually resident where it
 was asked to be. The log records a `SparkListenerBlockUpdated` event with the block's storage
 level, memory size and disk size[^12], but only when `spark.eventLog.logBlockUpdates.enabled`
-is true. It defaults to `false`, and Spark's documentation warns it increases the event log
+is true. The setting exists since Spark 2.3.0 and defaults to `false`, and Spark's documentation warns it increases the event log
 size considerably[^4]. With it off, the finding reports that cache storage was not observed and
 points at this setting.
 
@@ -85,7 +85,7 @@ both at once:
 
 <!-- detector:cacheUtilization -->
 
-Both ratios are rebuilt from the block-update events as the peak residency of each RDD over
+In logs from Spark 2.3 on, both ratios are rebuilt from the block-update events as the peak residency of each RDD over
 the run, not its end state and not a runtime block-access count. Confirm against the Spark UI's Storage tab before acting. Confidence scales with the RDD's partition count: a small partition count makes the
 ratio noisy enough to call low confidence, a large one makes it high.
 

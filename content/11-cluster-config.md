@@ -203,7 +203,7 @@ With dynamic allocation on:
   against idle capacity (see [utilization](#bottleneck-utilization)).
 
 With dynamic allocation off, executors are not added and removed by autoscaling, so short-lived
-executors point to executor loss and not to the bounds above. Check the cluster manager's logs for
+executors point to executor loss and not to `spark.dynamicAllocation.executorIdleTimeout`. Check the cluster manager's logs for
 the reason each executor ended.
 
 ## Managed-platform overrides
