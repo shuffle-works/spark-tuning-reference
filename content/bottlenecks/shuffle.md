@@ -102,8 +102,8 @@ A stage's shuffle-read partition sizes surface three distinct problems:
 
 | Signal | Fires when | Level |
 |---|---|---|
-| Largest partition vs. median | The largest partition is far above the median partition **and** large in absolute size | Warning |
-| Low parallelism | A large volume of shuffle read is spread across very few tasks | Warning |
+| Largest partition vs. median | The largest partition is far above the median partition **and** large in absolute size | Graded by recoverable time |
+| Low parallelism | A large volume of shuffle read is spread across very few tasks | Graded by recoverable time |
 | Oversized partition | The largest partition passes a fixed size limit | Critical |
 
 <!-- detector:partitionSizing -->
