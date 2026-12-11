@@ -16,9 +16,11 @@ logs the events that encode what the UI displays, persisted to storage[^1], and 
 backs the UI's Stages tab, which drills down into individual tasks and shows per-task metrics
 such as duration, GC time, and shuffle bytes read[^2].
 
-A host reads as slow against the following synthetic threshold: host mean task
-duration ≥ 2× overall median AND the host holds ≥ 20% task share; the signal only applies with
-`taskCount ≥ 15` and `hosts.length ≥ 3`.
+A host reads as slow when its mean task duration is well above the overall median and the host
+holds a meaningful share of the tasks. The signal needs enough tasks and enough hosts to compare
+against, so it stays silent on small runs and on clusters with only one or two hosts.
+
+<!-- detector:slowHost -->
 
 ## Why it matters
 
@@ -58,8 +60,8 @@ spark.locality.wait=3s                  # default; lower to fall back sooner
 
 ## Confidence
 
-The core `durationShare` dimension is validated: it measures host-wide task-duration
-inflation against the cluster median, the signal that separates a genuinely slow machine from
+The core `durationShare` dimension measures host-wide task-duration inflation against the
+cluster median, the signal that separates a genuinely slow machine from
 normal task-time variance. Two secondary dimensions run best-effort and stay experimental. The
 `multiDim` dimension <span class="tag">EXPERIMENTAL</span> folds several per-host signals into
 one score, but that combined heuristic has not been validated. The `storageMemory` dimension

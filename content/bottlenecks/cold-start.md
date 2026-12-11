@@ -16,8 +16,12 @@ creates/submits that `TaskSet`, before any task has actually been placed on an e
 
 ## How it's detected
 
-`firstStageSubmittedAt − app.startTime` > 30 s → Warning. `firstStageSubmittedAt` is a synthetic
-field: the timestamp of the first `SparkListenerStageSubmitted` event in the event log.
+The signal is the gap between the application start time (`app.startTime`) and
+`firstStageSubmittedAt`. That field is synthetic: the timestamp of the first
+`SparkListenerStageSubmitted` event in the event log. A gap longer than the detector allows raises a
+warning.
+
+<!-- detector:coldStart -->
 
 <img class="light-only" src="../diagrams/cold-start-timeline.svg" alt="A timeline from app.startTime through the gap where executors are acquired and no tasks run to firstStageSubmittedAt, with that gap marked as the cold-start delay.">
 <img class="dark-only" src="../diagrams/cold-start-timeline.dark.svg" alt="A timeline from app.startTime through the gap where executors are acquired and no tasks run to firstStageSubmittedAt, with that gap marked as the cold-start delay.">

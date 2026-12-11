@@ -17,7 +17,7 @@ Each finding is marked with a severity dot:
 - <span class="severity-dot warning"></span> **Warning**: likely hurting job performance
 - <span class="severity-dot critical"></span> **Critical**: actively bottlenecking the job
 
-Each bottleneck section below documents the exact thresholds behind these dots.
+Each bottleneck section below describes the signal behind these dots. A generated table on the section lists the thresholds.
 
 ## Native engines and managed platforms
 
@@ -27,10 +27,15 @@ This reference describes Spark's JVM execution as the Spark documentation define
 
 Every bottleneck has a short tag used throughout this reference:
 
-<span class="tag">SKEW</span> <span class="tag">SHFL</span> <span class="tag">SPILL</span>
-<span class="tag">GC</span> <span class="tag">COLD</span> <span class="tag">UTIL</span>
-<span class="tag">HOST</span> <span class="tag">FAIL</span> <span class="tag">STRAG</span>
-<span class="tag">RETRY</span> <span class="tag">TINY</span> <span class="tag">FAIL-RATE</span>
+<span class="tag">SKEW</span> <span class="tag">SHAPE</span> <span class="tag">SHFL</span> <span class="tag">PART</span>
+<span class="tag">SPILL</span> <span class="tag">GC</span> <span class="tag">MEM</span> <span class="tag">COLD</span>
+<span class="tag">UTIL</span> <span class="tag">LOCAL</span> <span class="tag">CACHE</span> <span class="tag">CSTOR</span>
+<span class="tag">CHRN</span> <span class="tag">HOST</span> <span class="tag">SLOW</span> <span class="tag">STRAG</span>
+<span class="tag">SPEC</span> <span class="tag">RETRY</span> <span class="tag">FAIL</span> <span class="tag">SFAIL</span>
+<span class="tag">JOBS</span> <span class="tag">TINY</span> <span class="tag">PLAN</span>
+
+<span class="tag">EXPERIMENTAL</span> marks a heuristic that the reference does not validate. Several SQL plan
+findings share the <span class="tag">PLAN</span> tag.
 
 See the [Bottleneck Reference](#bottleneck-skew) for what each one means, how it's detected,
 and how to fix it.

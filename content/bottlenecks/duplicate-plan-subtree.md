@@ -1,6 +1,6 @@
 # Duplicate Plan Subtree
 
-<span class="tag">DUPPLAN</span>
+<span class="tag">PLAN</span>
 
 ## What it is
 
@@ -17,6 +17,8 @@ Exchanges are the giveaway. A [shuffle](#shuffle) or broadcast is an exchange, a
 |---|---|
 | Identical scan + operators in two or more branches | Same subtree recomputed per branch |
 | A materialization point (shuffle/broadcast) below the repeat | The pipeline breaks and the branch restarts from source |
+
+<!-- detector:duplicatePlanSubtree -->
 
 ## Why it matters
 

@@ -35,6 +35,8 @@ on fetch failure or excluded for the entire application"[^4], a separate bucket 
 loss in Spark's accounting. That distinction (executor-loss bucket vs. fetch-failure bucket)
 is the basis for identifying which cause dominated a given stage's retry waste.
 
+<!-- detector:retryWaste -->
+
 ## Why it matters
 
 A lost executor can waste more than just the in-flight task's time: "dynamic allocation may

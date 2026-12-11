@@ -26,13 +26,11 @@ read from local disk, and `totalBytesRead` is their sum[^6].
 
 ## How it's detected
 
-| Signal | Fires when |
-|---|---|
-| Shuffle read bytes in a stage | > 50 MB |
+The signal is the volume of shuffle data a stage reads. A stage that reads more than the
+detector's size floor is flagged as shuffle-heavy. Severity then tracks the estimated recoverable
+time as a share of the app's total runtime.
 
-50 MB marks a stage as shuffle-heavy enough to flag. Severity then tracks the estimated
-recoverable time as a share of the app's total runtime: ≥2% is critical, ≥0.5% is
-warning, anything smaller is info.
+<!-- detector:shuffle -->
 
 Beyond raw byte volume, the executor-side wait is captured by `fetchWaitTime`: time a task
 spends blocked on a remote shuffle block it needs next, not counting time spent prefetching
@@ -103,14 +101,16 @@ A stage's shuffle-read partition sizes surface three distinct problems:
 
 | Signal | Fires when | Level |
 |---|---|---|
-| Largest partition vs. median | > 5× the median **and** > 256 MB | Warning |
-| Low parallelism | ≥ 1 GB of shuffle read spread across ≤ 7 tasks | Warning |
-| Oversized partition | Largest partition ≥ 5 GB | Critical |
+| Largest partition vs. median | The largest partition is far above the median partition **and** large in absolute size | Warning |
+| Low parallelism | A large volume of shuffle read is spread across very few tasks | Warning |
+| Oversized partition | The largest partition passes a fixed size limit | Critical |
+
+<!-- detector:partitionSizing -->
 
 Skew and low-parallelism severity track the estimated recoverable time as a share of the
 app's total runtime, the same wall-clock model used across this reference. An oversized
 partition is a fixed safety signal instead: it reports critical purely on its own size,
-because a partition past 5 GB is an OOM/crash risk regardless of how much wall-clock time
+because a partition that large is an OOM/crash risk regardless of how much wall-clock time
 fixing it would recover, so it stays critical even on a stage that barely dents the run.
 
 Adaptive Query Execution re-optimizes the plan while the query runs: as each shuffle stage

@@ -13,18 +13,18 @@ more data than everyone else in the same stage.
 
 ## How it's detected
 
-| Signal | Fires when |
-|---|---|
-| P95 / median task duration (stage has ≥ 20 tasks) | > 3× |
-| Max / median task duration (stage has < 20 tasks) | > 3× |
+The signal is the spread of task durations within a stage. On a stage with many tasks, the
+detector compares the 95th-percentile task duration with the median. On a stage with few tasks it
+compares the longest task with the median, because a percentile of a handful of tasks is unstable.
+A stage is marked skewed when that ratio is large.
 
-A 3× ratio marks a stage as skewed. Beyond that ratio, the estimated recoverable time (the
-P95-minus-median, or max-minus-median, delta) needs to clear 0.5% of the app's total
-runtime before it registers, a floor that filters out a 3× ratio sitting on a few
-milliseconds. Severity then tracks that same recoverable-time estimate as a share of the
-app's total runtime: ≥2% is critical, ≥0.5% is warning, anything smaller is info. A 3×
-ratio on a stage that barely dents an eight-hour run typically surfaces as info; the same
-ratio on a stage that dominates a short run reads as critical.
+The estimated recoverable time (the P95-minus-median, or max-minus-median, delta) must also be a
+meaningful share of the app's total runtime before the stage registers, a floor that filters out a
+large ratio sitting on a few milliseconds. Severity then tracks that same recoverable-time estimate
+as a share of the app's total runtime. A large ratio on a stage that barely dents an eight-hour run
+typically surfaces as info; the same ratio on a stage that dominates a short run reads as critical.
+
+<!-- detector:skew -->
 
 ## Why it matters
 
@@ -77,9 +77,9 @@ joined = salted_big.join(salted_small, ["key", "salt"]).drop("salt")
 
 ## Confidence
 
-Validated. These thresholds mirror Spark's own skew-join optimizer, which
-defines a skewed partition by the same style of ratio-plus-absolute test applied here
-to task durations[^1][^2].
+The check has the same shape as Spark's own skew-join optimizer, which defines a
+skewed partition by a ratio-plus-absolute test; here the test is applied to task
+durations[^1][^2].
 
 The `Stage shape` subsection below is a separate, experimental branch: its heuristics are
 informational stage-shape observations, not a validated finding, so it carries an

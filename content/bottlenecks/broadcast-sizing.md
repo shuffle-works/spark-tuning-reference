@@ -1,6 +1,6 @@
 # Broadcast Sizing
 
-<span class="tag">BROADCASTSIZING</span>
+<span class="tag">PLAN</span>
 
 ## What it is
 
@@ -32,6 +32,8 @@ the broadcast threshold:
 | `underBroadcast` | small side is being shuffled instead of broadcast | a cheap broadcast join was left on the table |
 | `overBroadcast` | an oversized side is being broadcast | the broadcast is a memory hazard |
 
+<!-- detector:broadcastSizing -->
+
 ## Why it matters
 
 Broadcasting the small side sends a full copy of that table to every executor. It pays off
@@ -59,9 +61,9 @@ it, and let Spark fall back to a shuffle join.
 
 ## Confidence
 
-Validated for both branches. `underBroadcast` and `overBroadcast` rest on the same
-well-documented mechanism: the broadcast threshold and its two failure modes are standard Spark
-behavior, so neither branch is experimental.
+Both `underBroadcast` and `overBroadcast` rest on the same well-documented mechanism: the
+broadcast threshold and its two failure modes are standard Spark behavior, so neither branch is
+experimental.
 
 ## Limitations / false-positive risk
 

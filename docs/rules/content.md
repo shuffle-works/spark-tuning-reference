@@ -85,5 +85,17 @@ generation" section). Data model and pipeline shape: `docs/architecture.md`.
    `content/diagrams/` asset files and wiring the `light-only`/`dark-only` CSS to the
    toggle are the consuming renderer's job, not this repo's.
 
+9. **Detection blocks describe the signal, never the numbers.** Detector thresholds, severity
+   bands and task-count gates belong to `sparkforensics`, which owns how a finding is detected.
+   A "How it's detected" block states the signal and the mechanism in prose, with no literal
+   threshold, severity percentage or minimum-count gate, and no "Validated" claim about a
+   threshold. Spark's own documented defaults stay, cited as usual. Each block carries exactly one
+   marker line, `<!-- detector:<id> -->`, where the thresholds table belongs. `<id>` is the
+   `sparkforensics` detector id (the `type` of its detector entry, for example `gc`,
+   `partitionSizing` or `broadcastSizing`). The `sparkforensics` renderer replaces the marker with
+   a table generated from the detector definition. A raw Markdown reader sees the marker alone.
+   The page's tag (`<span class="tag">`) is the tag `sparkforensics` renders for that finding,
+   and the intro's tag legend lists every tag the pages use.
+
 See also `docs/rules/editorial.md` for prose-style rules and `docs/rules/research.md`
 for retrieval/citation mechanics during answering.

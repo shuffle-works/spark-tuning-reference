@@ -18,10 +18,10 @@ extra fields[^1].
 
 ## How it's detected
 
-| failed tasks (share) | Level |
-|---|---|
-| > 5% | Warning |
-| > 20% | Critical |
+The signal is the share of a stage's tasks that ended with a `Reason` other than success. A larger
+share raises the finding's level, and a stage with too few tasks to give a stable share is skipped.
+
+<!-- detector:failures -->
 
 The task-metrics object attached to a `SparkListenerTaskEnd` event is optional in the schema, so
 it isn't guaranteed to be present for every failure. It tends to be populated for reasons where the
@@ -99,8 +99,8 @@ TaskSet[^4].
 
 ## Confidence
 
-The failed-task-share thresholds and the stage-failure behaviour both map to
-documented Spark scheduler mechanics; no branch here is experimental.
+The failed-task share and the stage-failure behavior both map to documented Spark scheduler
+mechanics; no branch here is experimental.
 
 ## Limitations / false-positive risk
 

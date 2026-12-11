@@ -74,15 +74,17 @@ A persisted RDD, one whose storage level requests memory and/or disk with at lea
 partition actually cached, is evaluated on two independent measures and can register on
 both at once:
 
-| Signal | Info | Warning |
-|---|---|---|
-| Cached ratio (cached partitions ÷ total partitions) | < 90% | < 50% |
-| Disk ratio (disk bytes ÷ (memory bytes + disk bytes)), `MEMORY_AND_DISK*` levels only | > 15% | > 40% |
+| Signal | Fires when |
+|---|---|
+| Cached ratio (cached partitions ÷ total partitions) | A low share of the partitions is resident |
+| Disk ratio (disk bytes ÷ (memory bytes + disk bytes)), `MEMORY_AND_DISK*` levels only | A high share of the cached bytes sits on disk |
+
+<!-- detector:cacheUtilization -->
 
 Both ratios come from a point-in-time storage snapshot taken at stage-submission events,
 not a runtime block-access count, so confirm against the Spark UI's Storage tab before
-acting. Confidence scales with the RDD's partition count: below 10 partitions the ratio
-is noisy enough to call low confidence, at 50 or more it's high.
+acting. Confidence scales with the RDD's partition count: a small partition count makes the
+ratio noisy enough to call low confidence, a large one makes it high.
 
 ### Why it matters
 

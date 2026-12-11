@@ -1,6 +1,6 @@
 # Job Failure Rate
 
-<span class="tag">FAIL-RATE</span>
+<span class="tag">JOBS</span>
 
 ## What it is
 
@@ -32,6 +32,8 @@ retries at the task level, but it is "the DAGScheduler that ultimately declares 
 failed"[^2] once those retry budgets are exhausted, and because "a Spark job corresponds to one
 action" with a fixed DAG once that action is called[^3], an aborted stage cascades directly into
 failure of the job built on it.
+
+<!-- detector:jobFailureRate -->
 
 <img class="light-only" src="../diagrams/retry-escalation-ladder.svg" alt="How a failure escalates from a task retry up through stage resubmission, the executor failure ceiling, and a failed application attempt before the job is aborted.">
 <img class="dark-only" src="../diagrams/retry-escalation-ladder.dark.svg" alt="How a failure escalates from a task retry up through stage resubmission, the executor failure ceiling, and a failed application attempt before the job is aborted.">

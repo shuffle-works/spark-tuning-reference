@@ -12,12 +12,14 @@ The core check is about concurrency. An executor's core count is its concurrency
 
 ## How it's detected
 
-| Rule | Fires when | Status |
-|---|---|---|
-| heapNearCapacity | An executor's peak heap is above 95% of `spark.executor.memory` (memory may be too small) | Validated |
-| heapOverProvisioned | An executor's peak heap is below 70% of `spark.executor.memory` (memory may be over-provisioned, a cost signal) | Validated |
-| idleCores | More than 50% of the available core-time ran no task | Validated |
-| wasteModel | Allocated memory-time exceeds used memory-time by more than 2.5 times (wasted memory-time, allocated minus used, above 1.5 times used) | Experimental |
+| Rule | Fires when |
+|---|---|
+| heapNearCapacity | An executor's peak heap sits close to `spark.executor.memory` (memory may be too small) |
+| heapOverProvisioned | An executor's peak heap sits far below `spark.executor.memory` (memory may be over-provisioned, a cost signal) |
+| idleCores | A large share of the available core-time ran no task |
+| wasteModel | Allocated memory-time far exceeds used memory-time (experimental) |
+
+<!-- detector:memoryUtilization -->
 
 Both heap rules look at executors one at a time, so a run can produce one finding per executor. Driver memory is not evaluated. If the log carries no per-executor memory metrics, the heap rules cannot run, and the finding says so and points at `spark.eventLog.logStageExecutorMetrics` instead.
 
@@ -67,11 +69,11 @@ spark.dynamicAllocation.executorAllocationRatio=0.5
 
 ### Reading the wasted-memory estimate <span class="tag">EXPERIMENTAL</span>
 
-The wasteModel rule compares two memory-time figures. Allocated memory-time is the executor memory multiplied by the number of executors and the run duration. Used memory-time approximates the allocation as in use for as long as tasks ran, taking executor memory multiplied by the total task run time. The rule fires when that difference, the wasted memory-time, exceeds 1.5 times the used figure, which means allocated memory-time is more than 2.5 times used. Treat it as a rough buffer heuristic, not a measurement. It prices time with no task running, not bytes of heap left empty, so it can disagree with the heap bands: an executor can be busy all run with a half-empty heap, or idle with a full one. Use the number as a hint that the cluster may be oversized or underused, then confirm against sizing before acting on it.
+The wasteModel rule compares two memory-time figures. Allocated memory-time is the executor memory multiplied by the number of executors and the run duration. Used memory-time approximates the allocation as in use for as long as tasks ran, taking executor memory multiplied by the total task run time. The rule fires when that difference, the wasted memory-time, is large relative to the used figure. Treat it as a rough buffer heuristic, not a measurement. It prices time with no task running, not bytes of heap left empty, so it can disagree with the heap bands: an executor can be busy all run with a half-empty heap, or idle with a full one. Use the number as a hint that the cluster may be oversized or underused, then confirm against sizing before acting on it.
 
 ## Confidence
 
-The idleCores rule and both heap rules are validated: they rest on documented Spark concurrency, dynamic-allocation and heap-metric behavior. The wasteModel estimate is low-confidence and experimental. It is a buffer heuristic derived from allocated-versus-run-time accounting, not an exact measure of unused memory, so it should steer investigation rather than settle it.
+The idleCores rule and both heap rules rest on documented Spark concurrency, dynamic-allocation and heap-metric behavior. The wasteModel estimate is low-confidence and experimental. It is a buffer heuristic derived from allocated-versus-run-time accounting, not an exact measure of unused memory, so it should steer investigation rather than settle it.
 
 ## Limitations / false-positive risk
 

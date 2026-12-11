@@ -22,7 +22,7 @@ The sort-based shuffle writer fills in the mechanics: incoming records are seria
 
 ## Memory bytes spilled {#metric-memory-bytes-spilled}
 
-Bytes a task spilled from in-memory structures, recorded in `taskMetrics.memoryBytesSpilled`. Any value above zero is a spill warning, with the skew-vs-volume classification (based on what fraction of a stage's tasks show zero spill) as the actionable signal.
+Bytes a task spilled from in-memory structures, recorded in `taskMetrics.memoryBytesSpilled`. A stage with a value above zero is a spill warning once its runtime is a meaningful share of the app, with the skew-vs-volume classification (based on what fraction of a stage's tasks show zero spill) as the actionable signal.
 
 ## Disk bytes spilled {#metric-disk-bytes-spilled}
 
@@ -34,7 +34,7 @@ Elapsed time the JVM spent in garbage collection while a task executed, recorded
 
 ## gcPct {#metric-gcpct}
 
-A synthetic ratio, `jvmGCTime / executorRunTime`, not a raw Spark field. It drives GC-bottleneck classification: above 10% is a warning, above 20% is critical.
+A synthetic ratio, `jvmGCTime / executorRunTime`, not a raw Spark field. It drives GC-bottleneck classification: a higher ratio raises the severity.
 
 ## Executor run time {#metric-executor-run-time}
 
@@ -78,7 +78,7 @@ A stage's total elapsed time, recorded from `SparkListenerStageCompleted`: `comp
 
 ## firstStageSubmittedAt {#metric-first-stage-submitted-at}
 
-A synthetic field: the timestamp of the first `SparkListenerStageSubmitted` event in the event log. The gap between this timestamp and the application's start time drives cold-start classification: more than 30 seconds is a warning.
+A synthetic field: the timestamp of the first `SparkListenerStageSubmitted` event in the event log. The gap between this timestamp and the application's start time drives cold-start classification: a longer gap raises a warning.
 
 ## Sources
 
