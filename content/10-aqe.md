@@ -4,7 +4,7 @@
 
 The static Catalyst optimizer plans a query once, before execution, using cost estimates
 derived from static statistics: row counts, min/max, NDVs, or defaults when statistics are
-missing.[^1] Adaptive Query Execution (AQE), shipped in Spark 3.0, instead re-optimizes the
+missing.[^1] Adaptive Query Execution (AQE), shipped in Spark 3.0 and on by default from 3.2,[^6] instead re-optimizes the
 plan mid-execution using runtime statistics gathered from completed "query stages": the
 sections of a plan bounded by shuffle or broadcast exchange materialization points.[^2] A
 shuffle or broadcast forces Spark to materialize its input before continuing, which makes it
