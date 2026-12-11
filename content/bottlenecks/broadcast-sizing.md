@@ -24,8 +24,12 @@ go wrong:
 
 ## How it's detected
 
-Each join carries an estimated size for the side in question, which is compared against
-the broadcast threshold:
+Each join carries a size for the side in question, which is compared against the broadcast
+threshold. For a join planned before execution the size is the plan estimate. Under
+[adaptive query execution](#aqe) the size that decides a runtime conversion is the one measured
+while the query runs, and `spark.sql.adaptive.autoBroadcastJoinThreshold` governs that
+conversion. It has no default of its own and falls back to `spark.sql.autoBroadcastJoinThreshold`
+when unset.[^2]
 
 | Finding | Condition | What it means |
 |---|---|---|
@@ -50,14 +54,30 @@ harmless for a small table and a memory hazard for a large one.
 
 ## How to fix it
 
-For `underBroadcast`, let the small side broadcast. If its estimated size sits above the 10 MB
-default but still fits comfortably in executor memory, raise
+For `underBroadcast`, first check whether the threshold is the cause. If the size sits above
+the 10 MB default but still fits comfortably in executor memory, raise
 `spark.sql.autoBroadcastJoinThreshold` to cover it, or force the strategy with `broadcast(df)`
-on the small side.[^1][^5]
+on the small side.[^1][^5] When AQE converts the join at runtime and
+`spark.sql.adaptive.autoBroadcastJoinThreshold` is set, that key governs the conversion, and
+raising the static key changes nothing.[^2]
 
-For `overBroadcast`, keep the large side out of the broadcast path. Lower the threshold so the
-oversized table no longer qualifies, or drop the explicit `broadcast()` hint if one is forcing
-it, and let Spark fall back to a shuffle join.
+If the threshold already admits the side and it still shuffles, raising the threshold again
+changes nothing. Look at the other inputs to the decision. A join strategy hint on either side
+tells Spark to use the hinted strategy, so a `MERGE` or `SHUFFLE_HASH` hint keeps the join off
+the broadcast path.[^2] Missing or inaccurate statistics also hinder Spark's choice of plan.[^2]
+
+The join type also bears on the broadcast side. A broadcast hash join needs an equi-join and
+supports every join type except full outer.[^4] For the broadcast nested loop join, High
+Performance Spark names the pairings that are efficient: the left side broadcast for a right outer
+join, the right side for a left outer, left semi, left anti or existence join, and either side for
+an inner join.[^4]
+
+For `overBroadcast`, keep the large side out of the broadcast path, and find out what forced it.
+A `BROADCAST` hint is honored even when the statistics put the table above the threshold, so
+lowering the threshold changes nothing for a hinted join. Remove the hint instead.[^2] With no
+hint, lower the key that governs the decision: `spark.sql.adaptive.autoBroadcastJoinThreshold` for
+a runtime conversion when it is set, otherwise `spark.sql.autoBroadcastJoinThreshold`. Spark then
+falls back to a shuffle join.[^2]
 
 ## Confidence
 
@@ -67,8 +87,9 @@ experimental.
 
 ## Limitations / false-positive risk
 
-The comparison is only as good as the size estimate behind it. Table sizes come from
-statistics that may be stale or missing, so a join that looks mis-sized can be measuring the wrong number. A
+The comparison is only as good as the size behind it. A planned broadcast relies on statistics
+that may be stale or missing, and a runtime conversion relies on measured sizes, so a join that
+looks mis-sized can be measuring the wrong number.[^2] A
 large broadcast can also be deliberate: an operator who has sized executor memory for it may
 broadcast a table well past the default on purpose.
 
