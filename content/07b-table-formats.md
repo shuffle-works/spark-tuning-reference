@@ -44,14 +44,16 @@ Match the delete strategy to the workload. Enable Delta deletion vectors (`ALTER
 
 ## Why MERGE rewrites files
 
-Delta Lake DML writes new versions of files instead of modifying them in place, and records them in the transaction log[^14]. A MERGE runs as two joins. An inner join between the target and the source selects every target file that has a match, and an outer join between those files and the source writes the merged result[^14]. One matched row is enough to put its file in the rewritten set.
+Delta Lake DML writes new versions of files instead of modifying them in place, and records them in the transaction log[^14]. Without deletion vectors, changing one row means rewriting the whole Parquet file that holds it, and a small change that touches many files rewrites all the unmodified rows in those files too[^15]. A MERGE runs as two joins. An inner join between the target and the source selects every target file that has a match, and an outer join between those files and the source writes the merged result[^14]. One matched row is enough to put its file in the rewritten set.
+
+To see whether a merge rewrites too much, compare `numTargetRowsCopied` in the table history with the rows inserted, updated and deleted. A copied-row count far above the changed rows means the merge rewrote unmodified data[^15].
 
 Four habits reduce the files a merge touches:
 
 - Narrow the search space. By default merge searches the entire table for matches. For a table partitioned by country and date, adding `events.date = current_date() AND events.country = 'USA'` to the match condition makes it look only in the relevant partitions, and also reduces conflicts with concurrent operations[^16].
-- Compact small files, but not into files that are too large, because Delta Lake has to copy the entire file to rewrite it.
-- Use deletion vectors. MERGE supports them from Delta Lake 3.1.0, where they are on by default[^9]. On partitioned tables, MERGE might still rewrite some or all touched files in each partition, especially small files, instead of writing deletion vectors[^15]. UPDATE, MERGE and OPTIMIZE give no strict guarantee that changes recorded in deletion vectors get applied. `REORG TABLE ... APPLY (PURGE)` rewrites every data file that has changes recorded in a deletion vector[^9].
-- Control the output files. Merge shuffles data several times, and `spark.sql.shuffle.partitions` sets both the parallelism and the number of output files. On a partitioned table each shuffle task can write files in many partitions. Repartitioning the output by the table's partition columns before the write can help[^16].
+- Compact small files, but not into files that are too large, because Delta Lake has to copy the entire file to rewrite it[^14]. Z-Order optimization exploits the locality of updates[^14].
+- Use deletion vectors. MERGE supports them from Delta Lake 3.1.0, where they are on by default[^9]. UPDATE, MERGE and OPTIMIZE give no strict guarantee that changes recorded in deletion vectors get applied. `REORG TABLE ... APPLY (PURGE)` rewrites every data file that has changes recorded in a deletion vector[^9].
+- Control the output files. Merge shuffles data several times, and `spark.sql.shuffle.partitions` sets both the parallelism and the number of output files. On a partitioned table each shuffle task can write files in many partitions. Repartitioning the output by the table's partition columns before the write can help, and `spark.databricks.delta.merge.repartitionBeforeWrite.enabled` turns that on[^16].
 
 ## Managed-platform defaults
 
@@ -59,9 +61,9 @@ Databricks automates part of this maintenance. Optimized writes improve file siz
 
 ## Platform-specific: Databricks MERGE tuning
 
-Without deletion vectors, changing one row means rewriting the whole Parquet file that holds it, and a small change that touches many files rewrites all the unmodified rows in those files too[^15]. To see whether a merge rewrites too much, open the SQL query for the write stage in the Spark UI, where the merge node reports how much data it rewrites. In the table history, compare `numTargetRowsCopied` with the rows inserted, updated and deleted. A copied-row count far above the changed rows means the merge rewrote unmodified data[^15].
+In the Databricks Spark UI, open the SQL query for the write stage, where the merge node reports how much data the merge rewrites[^15].
 
-On partitioned tables, MERGE might rewrite some or all touched files in each partition instead of writing deletion vectors, and the suggested remedy is to convert the table to liquid clustering[^15]. On Databricks, Z-Order optimization exploits the locality of updates[^14]. The setting `spark.databricks.delta.merge.repartitionBeforeWrite.enabled` repartitions the output by the table's partition columns before the write[^16].
+On partitioned tables, MERGE might still rewrite some or all touched files in each partition, especially small files, instead of writing deletion vectors. The suggested remedy is to convert the table to liquid clustering[^15].
 
 ## Sources
 
