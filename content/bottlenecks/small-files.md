@@ -46,7 +46,7 @@ count, which is exactly why it goes unnoticed until listing and I/O start to dom
 
 ## How to fix it
 
-Repartition right before the write so the output lands in fewer, better-sized files.
+The fix depends on which side the finding is on. A write-side finding is fixed in the job that writes: repartition right before the write so the output lands in fewer, better-sized files. A read-side finding is about files another job produced, so the durable fix is upstream, covered after the write-side levers below.
 
 - `coalesce()` is a shuffle-free merge: it fuses existing partitions with no data movement,
   so `df.coalesce(100).write.parquet(...)` collapses 3000 tiny files into 100 reasonable
@@ -74,6 +74,8 @@ true) set, AQE coalesces contiguous shuffle partitions toward
 `spark.sql.adaptive.advisoryPartitionSizeInBytes` (default 64 MB)[^4][^5]. Just mind the
 scope: AQE only engages after the first shuffle, so it fixes shuffle-output partition counts
 but will not repair input-side partitioning or a bad file layout on disk[^6].
+
+For a read-side finding, compact the files where they are produced. Delta Lake's `OPTIMIZE` bin-packs small files into larger ones[^9], and Iceberg's `rewrite_data_files` procedure does the same for Iceberg tables[^10]. See [Table Formats](#table-formats) for how each format triggers compaction. When the input cannot be rewritten, Spark packs input files into read partitions itself: `spark.sql.files.maxPartitionBytes` is the maximum number of bytes packed into one partition, and `spark.sql.files.openCostInBytes` (default 4 MB) is the estimated cost of opening a file, used when putting multiple files into a partition[^5]. These settings change how many partitions the files become. They do not change the file count on storage.
 
 > **Managed platforms:** On Databricks, optimized writes and auto compaction address small files at write time, and predictive optimization runs `OPTIMIZE` automatically on Unity Catalog managed tables. See [Table Formats](#table-formats) for the details.[^7][^8]
 
@@ -106,3 +108,5 @@ confirm the write is not an intended partitioned layout before acting.
 [^6]: [The Apache Spark Optimization Checklist](https://luminousmen.com/post/the-apache-spark-optimization-checklist)
 [^7]: [Control data file size (Databricks)](https://docs.databricks.com/aws/en/delta/tune-file-size)
 [^8]: [Predictive optimization for Unity Catalog managed tables (Databricks)](https://docs.databricks.com/aws/en/optimizations/predictive-optimization)
+[^9]: [Delta Lake: Optimizations (OSS)](https://docs.delta.io/latest/optimizations-oss.html)
+[^10]: [Apache Iceberg: Spark Procedures](https://iceberg.apache.org/docs/latest/spark-procedures/)

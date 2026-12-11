@@ -124,7 +124,8 @@ why it hurts, and how to fix it.
       timeout: "if you try to broadcast something too large, you can crash your driver node
       (because that collect is expensive)."[^4]
     - **Fix:** Use `spark.sql.autoBroadcastJoinThreshold` to control the maximum size Spark
-      will broadcast, or increase driver memory.[^4]
+      will broadcast, or increase driver memory.[^4] A `BROADCAST` hint is honored even when the
+      table is above the threshold, so for a hinted join remove the hint instead.[^12]
 
 11. **Reaching for `coalesce(1)` before every single-file write**
     - **What:** Always using `coalesce(1)` instead of `repartition(1)` when a single output
@@ -170,3 +171,4 @@ why it hurts, and how to fix it.
 [^9]: [Spark Tips: DataFrame API](https://luminousmen.com/post/spark-tips-dataframe-api)
 [^10]: [Spark Partitions](https://luminousmen.com/post/spark-partitions)
 [^11]: [Configuration — Spark](https://spark.apache.org/docs/latest/configuration.html)
+[^12]: [Performance Tuning (Spark SQL, DataFrames and Datasets Guide)](https://spark.apache.org/docs/latest/sql-performance-tuning.html)

@@ -25,6 +25,16 @@ def test_project_anchors_defaults_missing_keywords_to_empty_list():
     assert anchors[0]["keywords"] == []
 
 
+def test_project_anchors_carries_detectors_map_when_present():
+    manifest = {"groups": [{"title": "G", "entries": [
+        {"anchor": "a1", "title": "T1", "detectors": {"skew": 1, "stageShape": 2}},
+        {"anchor": "a2", "title": "T2"},
+    ]}]}
+    anchors = project_anchors(manifest)
+    assert anchors[0]["detectors"] == {"skew": 1, "stageShape": 2}
+    assert "detectors" not in anchors[1]
+
+
 def test_project_anchors_flattens_multiple_entries_per_group():
     manifest = {
         "groups": [
