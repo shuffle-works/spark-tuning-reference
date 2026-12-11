@@ -46,21 +46,19 @@ shuffle output is gone, and downstream tasks reading it fail and force an unnece
 - Read the `Reason` field before treating all failures the same: an `ExceptionFailure` points at
   application code, and an `ExecutorLostFailure` usually points at memory sizing or infrastructure.
 - For memory-driven `ExecutorLostFailure`s, size `spark.executor.memoryOverhead` (which defaults
-  to `max(384 MB, 10% of executor memory)`) to actually cover off-heap and PySpark memory, since
-  neither is folded into that default budget automatically[^2].
-- For failures caused by dynamic allocation reclaiming an executor mid-shuffle, enable the external
-  [shuffle service](#shuffle) or `spark.dynamicAllocation.shuffleTracking.enabled` so shuffle output can outlive
-  the executor that wrote it, instead of being lost and recomputed[^3].
+  to `max(384 MB, 10% of executor memory)`) to cover PySpark workers and other non-JVM processes in the container: when `spark.executor.pyspark.memory` is unset, that memory comes out of the overhead[^4]. Off-heap memory has its own term, `spark.memory.offHeap.size`, which is added to the container request on top of the overhead[^4].
+- For failures caused by dynamic allocation reclaiming an executor mid-shuffle, make sure a mechanism that preserves shuffle output is active: the external [shuffle service](#shuffle), shuffle tracking, shuffle-block decommissioning, or a reliable-storage shuffle plugin[^3]. Shuffle tracking (`spark.dynamicAllocation.shuffleTracking.enabled`) is documented with a default of `true`, so setting it again changes nothing. Check that nothing has set it to `false`, and otherwise run the external shuffle service[^3][^4].
 
 Config-only levers for memory-driven `ExecutorLostFailure`s and mid-shuffle executor loss:
 
 ```properties
-# Cover off-heap + PySpark memory the default overhead budget does NOT include.
-# Default is max(384m, 10% of executor memory); 2g is an example — size to real off-heap/PySpark use.
+# Cover PySpark workers and other non-JVM processes (default is max(384m, 10% of executor memory)).
+# 2g is an example: size it to real non-JVM use.
 spark.executor.memoryOverhead=2g
 
-# Keep shuffle output alive when dynamic allocation reclaims an executor mid-shuffle
-spark.dynamicAllocation.shuffleTracking.enabled=true
+# Serve shuffle output from the external shuffle service (running on each worker node)
+# so it outlives an executor that dynamic allocation reclaims mid-shuffle
+spark.shuffle.service.enabled=true
 ```
 
 ## Failed stage

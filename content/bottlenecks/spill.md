@@ -15,7 +15,7 @@ disk, or, in the worst case, throws an `OutOfMemoryError`.[^1]
 
 The spill path runs through Spark's map/shuffle I/O machinery: shuffle partitions created by
 wide transformations like `groupBy()` or `join()` spill to the executors' local disks, at the
-location set by `spark.local.directory`.[^2] SQL physical operators apply the same idea with
+location set by `spark.local.dir`.[^2][^7] SQL physical operators apply the same idea with
 their own guardrails: `SortMergeJoinExec`'s in-memory buffer and the cartesian-product
 operator's buffer both spill once they cross a configured row-count threshold, which by
 default is `spark.shuffle.spill.numElementsForceSpillThreshold`.[^3] Whatever the trigger, the
@@ -100,7 +100,7 @@ For the **skew** case (only a few tasks spill), the fix is to break up the hot k
 
 ## Confidence
 
-The core detection (a stage that spilled in-memory data) and the skew-vs-volume classification rest on well-understood mechanics: both the skew branch (most tasks spill nothing, so the shape of the data is the problem) and the volume branch (nearly every task spills, so the pool is too small) map to a well-understood fix, and neither needs further validation. <span class="tag">EXPERIMENTAL</span> When a spill matches neither shape, it falls back to a low-confidence unclassified finding that still requires validation, because there is no confirmed cause to act on; the page defaults it to the volume remedy, but that is a guess, not a diagnosis.
+The core detection (a stage that spilled in-memory data) and the skew-vs-volume classification rests on well-understood mechanics. The skew-vs-volume classification is a heuristic read of how spill is spread across tasks: confirm it against the stage's task metrics before acting on it. <span class="tag">EXPERIMENTAL</span> When a spill matches neither shape, it falls back to a low-confidence unclassified finding that still requires validation, because there is no confirmed cause to act on; the page defaults it to the volume remedy, but that is a guess, not a diagnosis.
 
 ## Limitations / false-positive risk
 

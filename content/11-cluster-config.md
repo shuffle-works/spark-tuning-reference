@@ -52,7 +52,7 @@ any; each level can be overridden independently via `spark.locality.wait.process
 `.node`, and `.rack`, all of which default to the base wait when left unset[^3]. Dynamic
 allocation lets Spark add and remove executors as work changes, but it requires one of
 several supporting mechanisms: an external shuffle service, shuffle tracking
-(`spark.dynamicAllocation.shuffleTracking.enabled`, default `true` since Spark 3.0),
+(`spark.dynamicAllocation.shuffleTracking.enabled`, documented default `true`),
 shuffle-block decommission, or the experimental sort-IO plugin[^3]. Removing an
 executor can otherwise destroy shuffle state it's holding. Finally, `spark.task.cpus`
 (default `1`) sets how many cores each task reserves; the number of concurrent task
@@ -143,8 +143,8 @@ long-running and locality is poor, since the default is tuned for typical worklo
 set `spark.locality.wait.node` to `0` to skip straight to rack locality when node
 locality isn't achievable[^3].
 
-Turn on shuffle tracking (`spark.dynamicAllocation.shuffleTracking.enabled`, default
-`true` since Spark 3.0) or the external shuffle service so dynamic allocation can
+Keep shuffle tracking on (`spark.dynamicAllocation.shuffleTracking.enabled`, documented default
+`true`) or run the external shuffle service so dynamic allocation can
 reclaim executors without losing shuffle output or forcing recomputation[^3][^6]. The
 external shuffle service additionally lets persisted RDD blocks survive executor
 removal when `spark.shuffle.service.fetch.rdd.enabled` is set, and executors holding
