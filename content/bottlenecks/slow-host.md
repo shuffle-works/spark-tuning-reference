@@ -92,7 +92,7 @@ shuffle moves 20 MB or 500 GB unless you change it[^4]. When that count is small
 cluster, only a handful of tasks carry the stage while cores sit idle, so it stretches out even
 as better-sized neighbors finish quickly. The first move is to raise its parallelism, aiming for
 at least two or three tasks per CPU core on a data-heavy stage, tuned through
-`spark.default.parallelism` and `spark.sql.shuffle.partitions`[^5]. With AQE coalescing on, the setting is the starting count (an upper bound) and AQE sets the final count; see [Partition count under AQE](#aqe).[^3]
+`spark.default.parallelism` and `spark.sql.shuffle.partitions`[^5]. With AQE coalescing on, `spark.sql.shuffle.partitions` is the starting count (an upper bound) and AQE sets the final count; see [Partition count under AQE](#aqe).[^3]
 
 **Large data volume per task makes each task run long.** That 200-partition default does not
 scale with input size, so a stage handling hundreds of gigabytes hands each task a large slice:
