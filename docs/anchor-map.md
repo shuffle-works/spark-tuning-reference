@@ -104,6 +104,22 @@ is pointed at it. Only an anchor outside this list of 46 (34 manifest
 anchors plus these 12 sub-anchors) is a genuine
 gap.
 
+**`detectors` records the detector version a page was last reviewed against.** A manifest
+entry that a sparkforensics detector links to (through the detector's `docAnchor`, or a
+sub-anchor nested in the entry's page) carries an optional `detectors` map. Keys are
+sparkforensics detector types (`skew`, `stageShape`). Values are the integer detector `version`
+the page was last reviewed against. `anchors.json` mirrors the map for the entry, and omits the
+field for an entry without one:
+
+```json
+{ "anchor": "bottleneck-skew", "section": "Detector Catalog", "title": "Task Skew",
+  "keywords": ["skew", "aqe-skew-join", "salting"], "detectors": { "skew": 1, "stageShape": 2 } }
+```
+
+A detector whose version is higher than the stamp on its page, or that no page stamps, is a
+page that needs a review. The reference cannot check this itself because it has no access to the
+detector roster. The comparison runs in sparkforensics.
+
 **`keywords` is the curatable join key, reserved for future use.** The
 `anchor`/`section`/`title` fields are mechanical projections of the manifest;
 `keywords` is the one field an author curates. It is fully

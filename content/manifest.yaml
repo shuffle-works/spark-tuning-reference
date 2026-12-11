@@ -22,6 +22,7 @@ groups:
         assembled_from: research/answers/3.3-memory-management.md
         brief: "Unified memory management: on-heap/off-heap execution vs. storage regions, spill triggers, and executor memory overhead sizing."
         keywords: [unified-memory, execution-memory, storage-memory, spill, memory-overhead]
+        detectors: {cacheUtilization: 2}
       - file: content/04-partitioning.md
         anchor: partitioning
         title: Partitioning
@@ -76,6 +77,7 @@ groups:
         assembled_from: research/answers/3.11-cluster-tuning.md
         brief: "Cluster-level sizing: executor core/memory formulas, container memory budgeting, dynamic allocation, and locality-wait tuning."
         keywords: [executor-sizing, container-memory, dynamic-allocation, locality-wait]
+        detectors: {autoscalingChurn: 2}
       - file: content/12-anti-patterns.md
         anchor: anti-patterns
         title: Anti-Patterns
@@ -111,96 +113,112 @@ groups:
         assembled_from: research/answers/3.13-bottleneck-reference.md
         brief: "Detecting and mitigating task skew: oversized shuffle partitions vs. the median, AQE skew-join splitting, and manual salting as the pre-AQE fallback."
         keywords: [skew, aqe-skew-join, salting]
+        detectors: {skew: 1, stageShape: 2}
       - file: content/bottlenecks/shuffle.md
         anchor: bottleneck-shuffle
         title: Shuffle I/O
         assembled_from: research/answers/3.13-bottleneck-reference.md
         brief: "Detecting and mitigating shuffle I/O bottlenecks: read/write byte thresholds, fetch-wait time, and shuffle-avoidance and tuning levers."
         keywords: [shuffle-bytes, fetch-wait]
+        detectors: {partitionSizing: 1, shuffle: 1}
       - file: content/bottlenecks/spill.md
         anchor: bottleneck-spill
         title: Memory / Disk Spill
         assembled_from: research/answers/3.13-bottleneck-reference.md
         brief: "Detecting and mitigating memory/disk spill: TaskMemoryManager pressure, the skew-vs-volume spill classification, and matching the fix to the cause."
         keywords: [spill, taskmemorymanager]
+        detectors: {spill: 1}
       - file: content/bottlenecks/gc.md
         anchor: bottleneck-gc
         title: GC Pressure
         assembled_from: research/answers/3.13-bottleneck-reference.md
         brief: "Detecting and mitigating GC pressure: the gcPct warning/critical thresholds, oversized executors and memory.fraction as causes, and off-heap/collector fixes."
         keywords: [gc-pressure, memory-fraction, off-heap]
+        detectors: {gc: 1}
       - file: content/bottlenecks/cold-start.md
         anchor: bottleneck-cold-start
         title: Cold Start
         assembled_from: research/answers/3.13-bottleneck-reference.md
         brief: "Detecting and mitigating cold start: the firstStageSubmittedAt gap before the first stage is submitted, and executor-sizing/dynamic-allocation readiness fixes."
         keywords: [cold-start, dynamic-allocation]
+        detectors: {coldStart: 1}
       - file: content/bottlenecks/utilization.md
         anchor: bottleneck-utilization
         title: Executor Utilization
         assembled_from: research/answers/3.13-bottleneck-reference.md
         brief: "Detecting and mitigating low executor utilization: the avg/peak active-executor ratio, under-partitioning and coalesce-caused parallelism loss, and dynamic-allocation over-provisioning."
         keywords: [executor-utilization, under-partitioning, over-provisioning]
+        detectors: {cachingOpportunity: 1, coreLocality: 2, rightSizing: 1, utilization: 1}
       - file: content/bottlenecks/slow-host.md
         anchor: bottleneck-slow-host
         title: Slow Host
         assembled_from: research/answers/3.13-bottleneck-reference.md
         brief: "Detecting and mitigating a slow host: host-wide task duration inflation versus the cluster median, and speculative-execution or locality-wait fixes."
         keywords: [slow-host, speculative-execution]
+        detectors: {slowHost: 3, stageSlowness: 2}
       - file: content/bottlenecks/failures.md
         anchor: bottleneck-failures
         title: Task Failures
         assembled_from: research/answers/3.13-bottleneck-reference.md
         brief: "Detecting and mitigating task failures: the TaskEndReason taxonomy, failed-task-share thresholds, and distinguishing memory-driven ExecutorLostFailure from application-code ExceptionFailure."
         keywords: [taskendreason, executorlostfailure, exceptionfailure]
+        detectors: {failures: 2, stageFailed: 1}
       - file: content/bottlenecks/straggler.md
         anchor: bottleneck-straggler
         title: Stragglers
         assembled_from: research/answers/3.13-bottleneck-reference.md
         brief: "Detecting and mitigating straggler tasks: the 4x-median-duration rule, distinguishing stragglers from GC pauses or skew, and speculative-execution tuning."
         keywords: [straggler, speculative-execution]
+        detectors: {speculationWaste: 1, straggler: 1}
       - file: content/bottlenecks/retry-waste.md
         anchor: bottleneck-retry-waste
         title: Retry Waste
         assembled_from: research/answers/3.13-bottleneck-reference.md
         brief: "Detecting and mitigating wasted retry compute: executorRunTime burned by superseded task attempts, and distinguishing executor-loss from fetch-failure causes."
         keywords: [retry-waste, fetch-failure]
+        detectors: {retryWaste: 2}
       - file: content/bottlenecks/tiny-tasks.md
         anchor: bottleneck-tiny-tasks
         title: Tiny Tasks
         assembled_from: research/answers/3.13-bottleneck-reference.md
         brief: "Detecting and mitigating tiny-task overhead: scheduling/serialization cost dominating once partitions shrink too far, and coalesce/repartition sizing fixes."
         keywords: [tiny-tasks, scheduling-overhead]
+        detectors: {tinyTask: 1}
       - file: content/bottlenecks/job-failure-rate.md
         anchor: bottleneck-job-failure-rate
         title: Job Failure Rate
         assembled_from: research/answers/3.13-bottleneck-reference.md
         brief: "Detecting and mitigating job-level failure: the task/stage/executor retry-budget escalation ladder that turns isolated failures into an aborted job."
         keywords: [job-failure-rate, retry-budget]
+        detectors: {jobFailureRate: 1}
       - file: content/bottlenecks/memory-utilization.md
         anchor: bottleneck-memory-utilization
         title: Memory Utilization
         assembled_from: research/answers/3.13-bottleneck-reference.md
         brief: "Detecting and mitigating executor memory that is poorly used: peak heap above 95% (raise memory) or below 70% (over-provisioned) of spark.executor.memory, idle cores in held executors and the dynamic-allocation idle timeouts that reclaim them, and the low-confidence allocated-vs-used waste estimate."
         keywords: [memory-utilization, heap-near-capacity, heap-over-provisioned, idle-timeout]
+        detectors: {memoryUtilization: 1}
       - file: content/bottlenecks/duplicate-plan-subtree.md
         anchor: bottleneck-duplicate-plan-subtree
         title: Duplicate Plan Subtree
         assembled_from: research/answers/3.13-bottleneck-reference.md
         brief: "Detecting a repeated scan or exchange subtree in a physical plan, how exchange reuse and cache()/persist() avoid recomputing it, and why inferring duplication from the plan is a medium-confidence signal."
         keywords: [duplicate-plan-subtree, exchange-reuse]
+        detectors: {duplicatePlanSubtree: 2}
       - file: content/bottlenecks/small-files.md
         anchor: bottleneck-small-files
         title: Small Files
         assembled_from: research/answers/3.13-bottleneck-reference.md
         brief: "Detecting and mitigating the small-files problem on read and write: metadata and I/O overhead of many tiny files, and coalesce()/repartition()/compaction and AQE advisoryPartitionSizeInBytes as output-size controls."
         keywords: [small-files, advisorypartitionsizeinbytes]
+        detectors: {smallFiles: 2}
       - file: content/bottlenecks/broadcast-sizing.md
         anchor: bottleneck-broadcast-sizing
         title: Broadcast Sizing
         assembled_from: research/answers/3.13-bottleneck-reference.md
         brief: "Detecting under- and over-broadcast joins: spark.sql.autoBroadcastJoinThreshold and its default, when to broadcast the smaller side versus shuffle, and the driver-collection and executor-memory failure modes of broadcasting too large a table."
         keywords: [broadcast-threshold, driver-collection]
+        detectors: {broadcastSizing: 3}
 
   - title: "Reference"
     entries:
@@ -216,3 +234,4 @@ groups:
         assembled_from: research/answers/3.15-config-quick-reference.md
         brief: "Cross-reference of the Spark/PySpark config properties and JVM GC flags discussed elsewhere in the guide, with defaults and version notes."
         keywords: [spark-config, gc-flags]
+        detectors: {configAudit: 1}
