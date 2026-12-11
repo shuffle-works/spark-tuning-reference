@@ -7,7 +7,7 @@ content/03-memory-model.md:
 content/04-partitioning.md:
   generated_from_hash: b9d9294d52a51d1fa977e0545535d10dcb176a2319a8c72288d57647afb5902f
 content/05-joins.md:
-  generated_from_hash: 30f179568d1ae9027f3017c6ef00086055bb4677f0418554564ec5a3facc6a52
+  generated_from_hash: e95ce53b1b269171173d56946af4d1a2fc54eed548a7b1513899bf0328915048
 content/06-shuffle.md:
   generated_from_hash: bc70599079a52f1f767697b16aa8fd243f137e305c97a04fa1c957ed0349c686
 content/07-data-formats.md:
@@ -19,7 +19,7 @@ content/08-caching.md:
 content/09-pyspark.md:
   generated_from_hash: ead842e72730cbb724431428342f47937fbadba64d2c9c3c215f9c23f45cf99e
 content/10-aqe.md:
-  generated_from_hash: 447bef8158b683a8ab2714465111674b6f4c567e3c6bd05057657d8b1a37a667
+  generated_from_hash: c2709224d90b15455141abacaded91a2bde83f1631d3eb14a9e6df5ae10c94bd
 content/11-cluster-config.md:
   generated_from_hash: 192337ca71e42e173559bdad785e5e11a6ccf9f494f40369e2ac93c5d115b257
 content/12-anti-patterns.md:
@@ -29,37 +29,37 @@ content/14-metrics.md:
 content/15-config.md:
   generated_from_hash: 1d41d39d9c4498c988e489aa55f9a6e65eee7425b843d40f9d3f08b97a1b1fad
 content/bottlenecks/broadcast-sizing.md:
-  generated_from_hash: fbd7f22052f018720d7d6d0e3886b4a44338201fec1e8a035131d9eb6e876736
+  generated_from_hash: a528fa043736eb8c46768ae8bc41aec1ead37f7ac8928daa7de3d9cb46401975
 content/bottlenecks/cold-start.md:
-  generated_from_hash: fbd7f22052f018720d7d6d0e3886b4a44338201fec1e8a035131d9eb6e876736
+  generated_from_hash: a528fa043736eb8c46768ae8bc41aec1ead37f7ac8928daa7de3d9cb46401975
 content/bottlenecks/duplicate-plan-subtree.md:
-  generated_from_hash: fbd7f22052f018720d7d6d0e3886b4a44338201fec1e8a035131d9eb6e876736
+  generated_from_hash: a528fa043736eb8c46768ae8bc41aec1ead37f7ac8928daa7de3d9cb46401975
 content/bottlenecks/failures.md:
-  generated_from_hash: fbd7f22052f018720d7d6d0e3886b4a44338201fec1e8a035131d9eb6e876736
+  generated_from_hash: a528fa043736eb8c46768ae8bc41aec1ead37f7ac8928daa7de3d9cb46401975
 content/bottlenecks/gc.md:
-  generated_from_hash: fbd7f22052f018720d7d6d0e3886b4a44338201fec1e8a035131d9eb6e876736
+  generated_from_hash: a528fa043736eb8c46768ae8bc41aec1ead37f7ac8928daa7de3d9cb46401975
 content/bottlenecks/job-failure-rate.md:
-  generated_from_hash: fbd7f22052f018720d7d6d0e3886b4a44338201fec1e8a035131d9eb6e876736
+  generated_from_hash: a528fa043736eb8c46768ae8bc41aec1ead37f7ac8928daa7de3d9cb46401975
 content/bottlenecks/memory-utilization.md:
-  generated_from_hash: fbd7f22052f018720d7d6d0e3886b4a44338201fec1e8a035131d9eb6e876736
+  generated_from_hash: a528fa043736eb8c46768ae8bc41aec1ead37f7ac8928daa7de3d9cb46401975
 content/bottlenecks/retry-waste.md:
-  generated_from_hash: fbd7f22052f018720d7d6d0e3886b4a44338201fec1e8a035131d9eb6e876736
+  generated_from_hash: a528fa043736eb8c46768ae8bc41aec1ead37f7ac8928daa7de3d9cb46401975
 content/bottlenecks/shuffle.md:
-  generated_from_hash: fbd7f22052f018720d7d6d0e3886b4a44338201fec1e8a035131d9eb6e876736
+  generated_from_hash: a528fa043736eb8c46768ae8bc41aec1ead37f7ac8928daa7de3d9cb46401975
 content/bottlenecks/skew.md:
-  generated_from_hash: fbd7f22052f018720d7d6d0e3886b4a44338201fec1e8a035131d9eb6e876736
+  generated_from_hash: a528fa043736eb8c46768ae8bc41aec1ead37f7ac8928daa7de3d9cb46401975
 content/bottlenecks/slow-host.md:
-  generated_from_hash: fbd7f22052f018720d7d6d0e3886b4a44338201fec1e8a035131d9eb6e876736
+  generated_from_hash: a528fa043736eb8c46768ae8bc41aec1ead37f7ac8928daa7de3d9cb46401975
 content/bottlenecks/small-files.md:
-  generated_from_hash: fbd7f22052f018720d7d6d0e3886b4a44338201fec1e8a035131d9eb6e876736
+  generated_from_hash: a528fa043736eb8c46768ae8bc41aec1ead37f7ac8928daa7de3d9cb46401975
 content/bottlenecks/spill.md:
-  generated_from_hash: fbd7f22052f018720d7d6d0e3886b4a44338201fec1e8a035131d9eb6e876736
+  generated_from_hash: a528fa043736eb8c46768ae8bc41aec1ead37f7ac8928daa7de3d9cb46401975
 content/bottlenecks/straggler.md:
-  generated_from_hash: fbd7f22052f018720d7d6d0e3886b4a44338201fec1e8a035131d9eb6e876736
+  generated_from_hash: a528fa043736eb8c46768ae8bc41aec1ead37f7ac8928daa7de3d9cb46401975
 content/bottlenecks/tiny-tasks.md:
-  generated_from_hash: fbd7f22052f018720d7d6d0e3886b4a44338201fec1e8a035131d9eb6e876736
+  generated_from_hash: a528fa043736eb8c46768ae8bc41aec1ead37f7ac8928daa7de3d9cb46401975
 content/bottlenecks/utilization.md:
-  generated_from_hash: fbd7f22052f018720d7d6d0e3886b4a44338201fec1e8a035131d9eb6e876736
+  generated_from_hash: a528fa043736eb8c46768ae8bc41aec1ead37f7ac8928daa7de3d9cb46401975
 content/native-engines/comet.md:
   generated_from_hash: abedd5259cd5ad6965f63f91d16f4ad3f56f3b5cad9c7fdbd2ae50da62c2e3b0
 content/native-engines/gluten.md:

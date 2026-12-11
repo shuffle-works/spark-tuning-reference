@@ -308,8 +308,8 @@ questions:
   section: 3.5-join-optimization
   text: In a skew join with manual salting, what is the correct way to handle the NULL key case so salted and non-salted rows join correctly?
   version: n/a
-  k: null
-  status: needs-review
+  k: 30
+  status: answered
 - id: 3.5-q10
   section: 3.5-join-optimization
   text: What is spark.sql.join.preferSortMergeJoin and when does it override broadcast threshold logic?
@@ -1042,3 +1042,51 @@ questions:
   version: n/a
   k: null
   status: needs-review
+- id: 3.10-q11
+  section: 3.10-adaptive-query-execution
+  text: Which join types and plan shapes does the AQE OptimizeSkewedJoin rule apply to, which side of each join type can it split, and when does it leave the plan unchanged?
+  version: '3.5'
+  k: 40
+  status: answered
+- id: 3.10-q12
+  section: 3.10-adaptive-query-execution
+  text: Why does a user-written repartition or rebalance before a join stop AQE from optimizing that shuffle, given how ShuffleOrigin distinguishes shuffles that EnsureRequirements adds?
+  version: '3.5'
+  k: 40
+  status: answered
+- id: 3.10-q13
+  section: 3.10-adaptive-query-execution
+  text: How does AQE split one skewed shuffle partition into smaller tasks, and when can a skewed partition not be split?
+  version: '3.5'
+  k: 40
+  status: answered
+- id: 3.13-q26
+  section: 3.13-bottleneck-reference
+  text: Why does one hot key such as NULL or a constant overload a single task, why does raising spark.sql.shuffle.partitions not help, and which fixes work?
+  version: n/a
+  k: null
+  status: answered
+- id: 3.13-q27
+  section: 3.13-bottleneck-reference
+  text: How does the right skew fix differ when the skewed stage shuffles for a join and when it shuffles for an aggregation?
+  version: n/a
+  k: null
+  status: answered
+- id: 3.13-q28
+  section: 3.13-bottleneck-reference
+  text: In the Spark UI stage page summary metrics, what are shuffle spill (memory) and shuffle spill (disk), and why do the two sizes differ?
+  version: n/a
+  k: null
+  status: answered
+- id: 3.13-q29
+  section: 3.13-bottleneck-reference
+  text: How much execution memory does each concurrently running task get, and how does lowering spark.executor.cores change a task's share?
+  version: n/a
+  k: null
+  status: answered
+- id: 3.13-q30
+  section: 3.13-bottleneck-reference
+  text: Can repartitioning a DataFrame by the skewed key column fix the skew, and what fixes a hot key instead?
+  version: n/a
+  k: null
+  status: answered

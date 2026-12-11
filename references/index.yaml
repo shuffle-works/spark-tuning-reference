@@ -861,3 +861,79 @@ sources:
     spark_version: "n/a"
     version_bucket: "n/a"
     min_bytes: 800
+  - id: spark-source-optimize-skewed-join
+    type: source
+    url: https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/core/src/main/scala/org/apache/spark/sql/execution/adaptive/OptimizeSkewedJoin.scala
+    local: references/web/spark-source-optimize-skewed-join.scala
+    fetched: 2026-12-11
+    spark_version: "3.5"
+    version_bucket: "3.5"
+    min_bytes: 5000
+    note: "AQE skew-join rule: matched join shapes, shuffle-origin gate, split-side sets per join type, extra-shuffle give-up and forceOptimizeSkewedJoin"
+  - id: spark-source-shuffle-partitions-util
+    type: source
+    url: https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/core/src/main/scala/org/apache/spark/sql/execution/adaptive/ShufflePartitionsUtil.scala
+    local: references/web/spark-source-shuffle-partitions-util.scala
+    fetched: 2026-12-11
+    spark_version: "3.5"
+    version_bucket: "3.5"
+    min_bytes: 5000
+    note: "createSkewPartitionSpecs: a skewed partition splits by ranges of map outputs, and returns None when it cannot split"
+  - id: spark-source-coalesce-shuffle-partitions
+    type: source
+    url: https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/core/src/main/scala/org/apache/spark/sql/execution/adaptive/CoalesceShufflePartitions.scala
+    local: references/web/spark-source-coalesce-shuffle-partitions.scala
+    fetched: 2026-12-11
+    spark_version: "3.5"
+    version_bucket: "3.5"
+    min_bytes: 5000
+  - id: spark-source-shuffle-exchange
+    type: source
+    url: https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/core/src/main/scala/org/apache/spark/sql/execution/exchange/ShuffleExchangeExec.scala
+    local: references/web/spark-source-shuffle-exchange.scala
+    fetched: 2026-12-11
+    spark_version: "3.5"
+    version_bucket: "3.5"
+    min_bytes: 5000
+    note: "ShuffleOrigin definitions: which shuffles EnsureRequirements adds versus user repartition and rebalance"
+  - id: spark-null-semantics
+    type: web
+    url: https://spark.apache.org/docs/latest/sql-ref-null-semantics.html
+    local: references/web/spark-null-semantics.md
+    fetched: 2026-12-11
+    spark_version: "n/a"
+    version_bucket: "n/a"
+    min_bytes: 5000
+  - id: spark-web-ui
+    type: web
+    url: https://spark.apache.org/docs/latest/web-ui.html
+    local: references/web/spark-web-ui.md
+    fetched: 2026-12-11
+    spark_version: "n/a"
+    version_bucket: "n/a"
+    min_bytes: 5000
+  - id: spark-jira-null-outer-join-keys
+    type: jira
+    url: https://issues.apache.org/jira/browse/SPARK-56903
+    local: references/web/spark-jira-null-outer-join-keys.md
+    fetched: 2026-12-11
+    spark_version: "n/a"
+    version_bucket: "n/a"
+    min_bytes: 1500
+    note: "describes how NULL join keys hash to one shuffle partition under ordinary equality although they can never match; the ticket itself proposes a change, only its description of the current behavior is used"
+  - id: datadriven-spark-data-skew
+    type: web
+    url: https://datadriven.io/spark-data-skew
+    local: references/web/datadriven-spark-data-skew.md
+    fetched: 2026-12-11
+    spark_version: "n/a"
+    version_bucket: "n/a"
+    min_bytes: 5000
+  - id: rangareddy-spark-data-skew
+    type: web
+    url: https://rangareddy.github.io/ApacheSparkDataSkew/
+    local: references/web/rangareddy-spark-data-skew.md
+    fetched: 2026-12-11
+    spark_version: "n/a"
+    version_bucket: "n/a"
+    min_bytes: 5000

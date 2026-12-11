@@ -138,7 +138,7 @@ skew in shuffled joins by splitting the oversized partitions and replicating the
 needed[^13]. A partition only counts as skewed when it clears both bars: larger than
 `spark.sql.adaptive.skewJoin.skewedPartitionFactor` (default `5.0`) times the median partition size,
 and larger than `spark.sql.adaptive.skewJoin.skewedPartitionThresholdInBytes` (default `256 MB`)[^13].
-Once it qualifies, the partition is split back down toward the advisory size.
+Once it qualifies, the partition is split back down toward the advisory size. That split applies to joins that meet the conditions in [Task Skew](#bottleneck-skew). It does not divide one hot key such as a NULL or a constant: a shuffle sends every row of a key to one partition, so more partitions leave that partition as large as before[^16]. [Task Skew](#bottleneck-skew) covers the fixes for a single hot key.
 
 So the two knobs divide the labor: `spark.sql.shuffle.partitions` lays down the coarse initial grid,
 and `advisoryPartitionSizeInBytes` (64 MB) is the size AQE aims each partition at from both
@@ -176,3 +176,4 @@ prompt to look rather than a verdict.
 [^13]: [Configuration (Spark)](https://spark.apache.org/docs/latest/configuration.html)
 [^14]: [SQLConf: shuffle-partition defaults (Spark source)](https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/catalyst/src/main/scala/org/apache/spark/sql/internal/SQLConf.scala)
 [^15]: [Parallelize tasks (AWS Prescriptive Guidance: Tuning AWS Glue for Apache Spark)](https://docs.aws.amazon.com/prescriptive-guidance/latest/tuning-aws-glue-for-apache-spark/parallelize-tasks.html)
+[^16]: [Data skew in Apache Spark: how to see it, and nine ways to fix it](https://rangareddy.github.io/ApacheSparkDataSkew/)
