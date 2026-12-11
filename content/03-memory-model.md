@@ -65,8 +65,12 @@ When enabling off-heap memory, always pair `spark.memory.offHeap.enabled=true` w
 <span class="tag">CSTOR</span>
 
 Spark's event log carries no block-access or hit-rate events, so cache utilization is read
-from periodic per-RDD storage snapshots instead: how much of a persisted RDD is actually
-resident where it was asked to be.
+from block-update events instead: how much of a persisted RDD is actually resident where it
+was asked to be. The log records a `SparkListenerBlockUpdated` event with the block's storage
+level, memory size and disk size[^12], but only when `spark.eventLog.logBlockUpdates.enabled`
+is true. It defaults to `false`, and Spark's documentation warns it increases the event log
+size considerably[^4]. With it off, the finding reports that cache storage was not observed and
+points at this setting.
 
 ### How it's detected
 
@@ -81,9 +85,8 @@ both at once:
 
 <!-- detector:cacheUtilization -->
 
-Both ratios come from a point-in-time storage snapshot taken at stage-submission events,
-not a runtime block-access count, so confirm against the Spark UI's Storage tab before
-acting. Confidence scales with the RDD's partition count: a small partition count makes the
+Both ratios are rebuilt from the block-update events as the peak residency of each RDD over
+the run, not its end state and not a runtime block-access count. Confirm against the Spark UI's Storage tab before acting. Confidence scales with the RDD's partition count: a small partition count makes the
 ratio noisy enough to call low confidence, a large one makes it high.
 
 ### Why it matters
@@ -114,3 +117,4 @@ but a disk read is still far slower than serving it out of memory.
 [^9]: *High Performance Spark, 2nd Edition*, Karau, Polak & Warren, ch. 7
 [^10]: [SQLConf.scala](https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/catalyst/src/main/scala/org/apache/spark/sql/internal/SQLConf.scala)
 [^11]: [Monitoring and Instrumentation](https://spark.apache.org/docs/latest/monitoring.html#spark-history-server)
+[^12]: [JsonProtocol.scala](https://raw.githubusercontent.com/apache/spark/v3.5.0/core/src/main/scala/org/apache/spark/util/JsonProtocol.scala)
