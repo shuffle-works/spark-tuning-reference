@@ -1,11 +1,11 @@
 content/01-intro.md:
   generated_from_hash: 66ceae78fc86d96223c1aa6cbda46a673b93f76b5d7e01ff80d186f4b2c07bdf
 content/02-spark-architecture.md:
-  generated_from_hash: eaf2591bea68c8836862816a572bca4976ebd5d8e45647ed6f735beedced5be1
+  generated_from_hash: ab1f9d78307099b1fa575d0f0a2c9f9b797a3c86d5eeb108258d7ac8a14c545f
 content/03-memory-model.md:
-  generated_from_hash: 7972d4d83ef31f7e29f72e45e2d17f192ad575807f9817161d925481adae54e1
+  generated_from_hash: d297dda3fc5bada1050bd9b7a33ff1b783902a6a30d9723b042e94d1af2aee14
 content/04-partitioning.md:
-  generated_from_hash: b9d9294d52a51d1fa977e0545535d10dcb176a2319a8c72288d57647afb5902f
+  generated_from_hash: f8935abf5d4f6ba3615a92b9f992186b418616f3f01644c74bdb231c49565b45
 content/05-joins.md:
   generated_from_hash: d99398f4a871603c0338bd20291d74724fa406b5a89a9ad4bb8c0979b5aa31c0
 content/06-shuffle.md:
@@ -19,15 +19,15 @@ content/08-caching.md:
 content/09-pyspark.md:
   generated_from_hash: 664567d3c40e08a3b223a86b29c7a6d83a823a70d649f4447168f6280f8816ab
 content/10-aqe.md:
-  generated_from_hash: c2709224d90b15455141abacaded91a2bde83f1631d3eb14a9e6df5ae10c94bd
+  generated_from_hash: f72dba3332336f870d63a093b144a50f8de46d631548960bc4005468a31787f4
 content/11-cluster-config.md:
-  generated_from_hash: 192337ca71e42e173559bdad785e5e11a6ccf9f494f40369e2ac93c5d115b257
+  generated_from_hash: 9ed2f0540bd39917196f027f98dae12f1ce786ed5faa59140503fd72be407f9d
 content/12-anti-patterns.md:
   generated_from_hash: a6ad7daeb849670a16bcbe18e6a9982dd0f73adfe3e4250110a7e2821abe69e4
 content/14-metrics.md:
   generated_from_hash: 3f579d717643413fbdd06a87f091684bfc4da46c0515789c845e79e23b61c0ca
 content/15-config.md:
-  generated_from_hash: 1d41d39d9c4498c988e489aa55f9a6e65eee7425b843d40f9d3f08b97a1b1fad
+  generated_from_hash: e6bf97463e139c6cde85635a7b087012d92b108eafd429bc47c65fa6762ac2e4
 content/bottlenecks/broadcast-sizing.md:
   generated_from_hash: a528fa043736eb8c46768ae8bc41aec1ead37f7ac8928daa7de3d9cb46401975
 content/bottlenecks/cold-start.md:

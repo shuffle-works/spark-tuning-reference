@@ -12,7 +12,7 @@ A problematic value looks like a small fraction of tasks running far past the re
 
 ## Shuffle read bytes {#metric-shuffle-read-bytes}
 
-The volume of shuffle data a task reads from remote executors, recorded in `taskMetrics.shuffleReadMetrics.remoteBytesRead`.
+The volume of shuffle data a task reads, from remote executors and from local disk. Spark records the two parts separately, as `taskMetrics.shuffleReadMetrics.remoteBytesRead` and `taskMetrics.shuffleReadMetrics.localBytesRead`, and defines `totalBytesRead` as both combined[^1]. The event log carries them as the `Remote Bytes Read` and `Local Bytes Read` task-metric fields[^3].
 
 ## Shuffle write bytes {#metric-shuffle-write-bytes}
 
