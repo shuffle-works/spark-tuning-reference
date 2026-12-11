@@ -15,6 +15,21 @@ The pandas UDF (vectorized UDF, introduced in Spark 2.3) goes further and drops 
 
 Two worker-level configs round out the picture. `spark.python.worker.reuse` (default `true`) keeps a fixed pool of Python worker processes alive across tasks instead of forking a fresh one each time, which also means a large broadcast variable doesn't have to cross the JVM↔Python boundary again for every task[^4]. `spark.python.worker.memory` (default `512m`) is a per-worker, Spark-managed accounting threshold for in-worker aggregation buffering (not an OS-enforced cap), and Spark [spills to disk](#bottleneck-spill) once it's exceeded[^4].
 
+## Reading Python UDFs in the plan
+
+A Python UDF is evaluated by its own physical operator, so the plan shows where the JVM hands data to Python. The Spark web UI names two of these operators, `BatchEvalPython` and `ArrowEvalPython`, among the ones that report Python-worker metrics[^7].
+
+`BatchEvalPython` runs the function through a `PythonUDFRunner` with eval type `SQL_BATCHED_UDF`. Results come back pickled, and the operator unpickles each batch and converts every result row back to a JVM row[^8]. This is the pickled, row-based path that Spark documents as the default for a plain Python UDF[^3].
+
+`ArrowEvalPython` runs the function through an `ArrowPythonRunner`. It groups the input rows into Arrow record batches sized by `spark.sql.execution.arrow.maxRecordsPerBatch`[^9]. That setting defaults to 10,000 records per batch, and each data partition becomes one or more record batches[^3]. The operator also checks that the schema returned by a `pandas_udf` matches the declared output types[^9]. Arrow Python UDFs use Arrow's type coercion, which handles a mismatch between the Python value and the declared return type more coherently than the pickled path[^3].
+
+Python UDF execution is instrumented with SQL metrics that show in the SQL/DataFrame tab for the steps that run Python UDFs. The instrumentation is lightweight, so you can use it in production for monitoring[^10]. Two of the metrics measure the boundary crossing in bytes[^7]:
+
+- `data sent to Python workers`: the number of bytes of serialized data sent to the Python workers.
+- `data returned from Python workers`: the number of bytes of serialized data received back from the Python workers.
+
+The web UI lists these two metrics for `ArrowEvalPython`, `BatchEvalPython`, `MapInPandas`, `PythonMapInArrow` and the grouped pandas operators, among others[^7]. A large value on either one means a lot of data crosses the JVM and Python boundary.
+
 ## Measuring the gap
 
 The clearest measurement here is workload-level. Databricks' introductory pandas-UDF post ran three operations (Plus One, Cumulative Probability, Subtract Mean) over a 10M-row, two-column DataFrame on a single-node Databricks Community Edition cluster, and found pandas UDFs "perform much better than row-at-a-time UDFs across the board, ranging from 3x to over 100x"[^5]. If a job's Python UDFs are a suspected bottleneck, expect an order-of-magnitude gap between a row-at-a-time UDF and its pandas-UDF equivalent, not a marginal one.
@@ -78,3 +93,7 @@ Leave `spark.python.worker.reuse` at its default (`true`) unless there's a speci
 [^4]: [Configuration — Spark](https://spark.apache.org/docs/latest/configuration.html)
 [^5]: [Introducing Pandas UDF for PySpark](https://www.databricks.com/blog/2017/10/30/introducing-vectorized-udfs-for-pyspark.html)
 [^6]: [Dive into Spark memory management](https://luminousmen.com/post/dive-into-spark-memory)
+[^7]: [Web UI: SQL tab metrics (Spark 3.5.0)](https://spark.apache.org/docs/3.5.0/web-ui.html)
+[^8]: [BatchEvalPythonExec.scala (Spark 3.5.0)](https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/core/src/main/scala/org/apache/spark/sql/execution/python/BatchEvalPythonExec.scala)
+[^9]: [ArrowEvalPythonExec.scala (Spark 3.5.0)](https://raw.githubusercontent.com/apache/spark/v3.5.0/sql/core/src/main/scala/org/apache/spark/sql/execution/python/ArrowEvalPythonExec.scala)
+[^10]: [SPARK-34265: Instrument Python UDF execution using SQL Metrics](https://issues.apache.org/jira/browse/SPARK-34265)

@@ -7,17 +7,17 @@ content/03-memory-model.md:
 content/04-partitioning.md:
   generated_from_hash: b9d9294d52a51d1fa977e0545535d10dcb176a2319a8c72288d57647afb5902f
 content/05-joins.md:
-  generated_from_hash: 0c79efd64fd9b0fa2c284e889b097e7f2ba73f83be6d9a941052875f21fbb438
+  generated_from_hash: d99398f4a871603c0338bd20291d74724fa406b5a89a9ad4bb8c0979b5aa31c0
 content/06-shuffle.md:
   generated_from_hash: bc70599079a52f1f767697b16aa8fd243f137e305c97a04fa1c957ed0349c686
 content/07-data-formats.md:
-  generated_from_hash: 003990145a74a838be2c65c922915173f3b22a9cb6eb84a8ebf2f2db0c6cd7d2
+  generated_from_hash: 915d2d5a5b0ac74f13df2698e7ab1d47c9aaaed6aa9abf49cbc34f5a009d0c65
 content/07b-table-formats.md:
-  generated_from_hash: 52156017cf35fe057d9af392dd69134ced54f78c8ef4c821032ae4b91fa9c378
+  generated_from_hash: 8631c3bb76cf72c88ea1f6a312557ff71f5dd84d2eee14862e994769857bc6b1
 content/08-caching.md:
   generated_from_hash: d3ffbe12d35efdd17ecc6e034cca2ac4ba218096510010aeb6ace5626724b05e
 content/09-pyspark.md:
-  generated_from_hash: ead842e72730cbb724431428342f47937fbadba64d2c9c3c215f9c23f45cf99e
+  generated_from_hash: 664567d3c40e08a3b223a86b29c7a6d83a823a70d649f4447168f6280f8816ab
 content/10-aqe.md:
   generated_from_hash: c2709224d90b15455141abacaded91a2bde83f1631d3eb14a9e6df5ae10c94bd
 content/11-cluster-config.md:

@@ -1090,3 +1090,39 @@ questions:
   version: n/a
   k: null
   status: answered
+- id: 3.5-q11
+  section: 3.5-join-optimization
+  text: What join strategy does Spark use when the join condition has no equality between the two sides (a range, an inequality or no condition), how do BroadcastNestedLoopJoin and CartesianProduct show up in the plan, and how do you avoid them?
+  version: n/a
+  k: 30
+  status: answered
+- id: 3.5-q12
+  section: 3.5-join-optimization
+  text: Which implicit casts does Spark's type coercion insert when a join condition compares an int column with a bigint, string or decimal column, and what does the cast do to the shuffle?
+  version: n/a
+  k: null
+  status: answered
+- id: 3.7-q11
+  section: 3.7-data-formats
+  text: In a Spark file scan, what is the difference between PartitionFilters and DataFilters, and which predicates are used to prune partition directories?
+  version: n/a
+  k: 40
+  status: answered
+- id: 3.7-q12
+  section: 3.7-data-formats
+  text: How does dynamic partition pruning let a join on a partition column skip partitions of the fact table?
+  version: n/a
+  k: null
+  status: answered
+- id: 3.7b-q07
+  section: 3.7b-table-formats
+  text: Why does a Delta Lake MERGE rewrite whole files, and how do you reduce how many files it touches?
+  version: n/a
+  k: 25
+  status: answered
+- id: 3.9-q09
+  section: 3.9-pyspark-specifics
+  text: What do the BatchEvalPython and ArrowEvalPython physical operators do, and which SQL metrics (data sent to Python workers, data returned from Python workers) show the cost of the Python round trip?
+  version: n/a
+  k: 60
+  status: answered
