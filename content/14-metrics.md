@@ -40,6 +40,14 @@ A synthetic ratio, `jvmGCTime / executorRunTime`, not a raw Spark field. It driv
 
 Elapsed time the executor spent running a task, recorded in `taskMetrics.executorRunTime` and expressed in milliseconds[^1]. `TaskMetrics` (and therefore `executorRunTime`) is serialized as an optional part of the `SparkListenerTaskEnd` payload, not guaranteed on every task end[^3]. In practice it is available for failed tasks that got far enough to actually run, such as `ExceptionFailure` or `TaskKilled`. The event-log deserialization code even falls back to reading accumulator updates out of the embedded `TaskMetrics` for old, Spark-1.x-era logs, which only makes sense if the metrics object is normally populated for that failure type[^3]. It can be absent for reasons like `Resubmitted`, where the task attempt never completed on that executor[^3].
 
+## Executor CPU time {#metric-executor-cpu-time}
+
+CPU time the executor spent running a task, recorded in `taskMetrics.executorCpuTime`. It is the CPU counterpart of `executorRunTime`, which is elapsed time: both descriptions in Spark's monitoring documentation add that the figure includes time fetching shuffle data[^1]. Comparing the two shows how much of a task's elapsed time went to CPU work.
+
+## Allocated core-hours {#metric-allocated-core-hours}
+
+A synthetic figure, not a raw Spark field: the sum over executors of each executor's cores multiplied by the time it was alive, from `SparkListenerExecutorAdded` to `SparkListenerExecutorRemoved` (or the end of the run). It is the capacity that [utilization](#bottleneck-utilization) measures busy time against.
+
 ## Fetch wait time ratio {#metric-fetch-wait-time-ratio}
 
 A synthetic ratio, `fetchWaitTime / taskDuration`, not a raw Spark field: the time a task spent blocked waiting on remote shuffle blocks, relative to its total duration.
@@ -78,7 +86,7 @@ A stage's total elapsed time, recorded from `SparkListenerStageCompleted`: `comp
 
 ## firstStageSubmittedAt {#metric-first-stage-submitted-at}
 
-A synthetic field: the timestamp of the first `SparkListenerStageSubmitted` event in the event log. The gap between this timestamp and the application's start time drives cold-start classification: a longer gap raises a finding.
+A synthetic field: the timestamp of the first `SparkListenerStageSubmitted` event in the event log. The cold-start wait runs from this timestamp to the first `SparkListenerExecutorAdded` event after it: a longer wait raises a finding.
 
 ## Sources
 
