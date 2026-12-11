@@ -131,7 +131,7 @@ at the defaults:
 
 - `spark.sql.adaptive.coalescePartitions.enabled` (default true) turns on partition
   coalescing; `spark.sql.adaptive.advisoryPartitionSizeInBytes` (default 64 MB) sets its
-  target size.[^6] `spark.sql.adaptive.coalescePartitions.minPartitionNum` suggests, without guaranteeing, a minimum
+  target size when `parallelismFirst` is `false`.[^6] `spark.sql.adaptive.coalescePartitions.minPartitionNum` suggests, without guaranteeing, a minimum
   resulting parallelism[^4][^3] and is deprecated since 3.2,[^3] and `spark.sql.adaptive.coalescePartitions.minPartitionSize`
   (default 1 MB, since 3.2) sets a floor on coalesced partition size for when the adaptively
   calculated target is too small.[^6]
