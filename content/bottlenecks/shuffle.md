@@ -131,7 +131,7 @@ let runtime coalescing combine adjacent small partitions instead[^11].
 **Partitions too small (low parallelism payoff).** `spark.sql.adaptive.coalescePartitions.enabled`
 (default `true`) merges contiguous shuffle partitions up to a target size so a stage does not end up
 with many tiny tasks[^12]. With `parallelismFirst` set to `false`, the target is `spark.sql.adaptive.advisoryPartitionSizeInBytes`, the
-advisory shuffle-partition size AQE steers toward during adaptive optimization, default `64 MB`[^12]. With the default `true`, Spark derives a smaller target from the cluster's default parallelism and enforces only the `minPartitionSize` floor (default 1 MB); see [Partition count under AQE](#aqe).[^12]
+advisory shuffle-partition size AQE steers toward during adaptive optimization, default `64 MB`[^12]. With the default `true`, Spark derives a smaller target from the cluster's default parallelism and enforces only the `minPartitionSize` floor (default 1 MB); see [Partition count under AQE](#aqe).[^12][^13]
 
 **Partitions too big or skewed.** `spark.sql.adaptive.skewJoin.enabled` (default `true`) handles
 skew in shuffled joins by splitting the oversized partitions and replicating the matching side where
